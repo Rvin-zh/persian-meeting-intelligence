@@ -1,5 +1,7 @@
 # Enterprise Meeting Assistant — MVP
 
+> **Note**: This repository has been re-uploaded due to issues with the previous account.
+
 AI-powered meeting intelligence system for Persian enterprise meetings: **Audio or Text** → Transcript → Executive Summary, Action Items, Vector RAG Search & Jira Task Generation.
 
 **[ English ]** · [[ فارسی (Persian) ]](README.fa.md)
