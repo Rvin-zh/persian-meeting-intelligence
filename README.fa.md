@@ -62,6 +62,8 @@ chmod +x scripts/run-frontend.sh
 
 سایر منابع:
 
+- `docs/paper/Persian_Meeting_Intelligence_Academic_Paper.pdf` ([Markdown](docs/paper/Persian_Meeting_Intelligence_Academic_Paper.md)) — **گزارش آکادمیک انگلیسی پروژه کارشناسی** (معماری، مرور ادبیات، عامل‌های grounded RAG، بنچمارک آفلاین و تحلیل خطا)
+- `evaluation/eval_meeting_rag.py` ([نتایج JSON](evaluation/eval_results.json)) — **اسکریپت ارزیابی آفلاین بازیابی و فیلتر small-talk** روی ۳۰ پرس‌وجوی دوزبانه (`python3 evaluation/eval_meeting_rag.py`)
 - `docs/README.md` — فهرست مستندات
 - `docs/CHANGELOG.md` — **تاریخچه تغییرات** (با هر feature به‌روز شود)
 - Spec: `docs/superpowers/specs/2026-05-26-meeting-assistant-design.md`
@@ -72,4 +74,4 @@ chmod +x scripts/run-frontend.sh
 
 ## نویسنده
 - **توسعه‌دهنده:** [Rvin-zh](https://github.com/Rvin-zh)
-- **مخزن گیت‌هاب:** [https://github.com/Rvin-zh/meeting-assistant](https://github.com/Rvin-zh/meeting-assistant)
+- **مخزن گیت‌هاب:** [https://github.com/Rvin-zh/persian-meeting-intelligence](https://github.com/Rvin-zh/persian-meeting-intelligence)

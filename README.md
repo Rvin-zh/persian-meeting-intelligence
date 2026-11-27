@@ -2,7 +2,7 @@
 
 **End-of-Bachelor (B.Sc.) Final Project — Multimodal AI Meeting Assistant, Grounded RAG Pipeline & Acoustic Research**
 
-> **Academic Supervision:** Supervised by [**Dr. Rojiar Pir mohammadiani**](https://research.uok.ac.ir/~rpirmohammadiani/en/), Associate Professor, Department of IT and Computer Engineering, Faculty of Engineering, University of Kurdistan.  
+> **Academic Supervision:** Supervised by [**Dr. Rojiar Pir Mohammadiani**](https://research.uok.ac.ir/~rpirmohammadiani/en/), Associate Professor, Department of IT and Computer Engineering, Faculty of Engineering, University of Kurdistan.  
 > **Author:** Arvin Zaheri ([@Rvin-zh](https://github.com/Rvin-zh))  
 > **Note:** This repository has been re-uploaded under this account due to issues with the previous GitHub account.
 
@@ -77,6 +77,21 @@ Alongside the production web system, the `notebooks/` directory contains four re
 
 ---
 
+## Academic Report & Offline Evaluation
+
+An English academic report and a reproducible offline evaluation benchmark complement the codebase and Persian engineering docs:
+
+- **Academic Report (`docs/paper/`):** [*Persian Meeting Intelligence: Grounded Question Answering and Structured Action Extraction for Code-Switched Persian Engineering Meetings*](docs/paper/Persian_Meeting_Intelligence_Academic_Paper.pdf) ([PDF](docs/paper/Persian_Meeting_Intelligence_Academic_Paper.pdf) · [Markdown](docs/paper/Persian_Meeting_Intelligence_Academic_Paper.md)) — documents the system architecture, typed Pydantic AI agents, SQLite FTS5 / ChromaDB grounding design, software verification across 18 pytest modules, offline retrieval benchmark, and RAG failure analysis.
+- **Reproducible Offline Evaluation (`evaluation/`):** [`evaluation/eval_meeting_rag.py`](evaluation/eval_meeting_rag.py) and [`evaluation/eval_results.json`](evaluation/eval_results.json). Evaluates 30 annotated bilingual queries across the 151 turns in `data/synthetic/` comparing fixed 4-turn chunking (`40` chunks) against overlapping stride-2 windows (`74` chunks) across SQLite FTS5 BM25, word-and-trigram TF-IDF, and Hybrid RRF (`top_k = 4`), alongside a 24-utterance audit of the `rag.py` small-talk pre-filter:
+  - Overlapping stride-2 windows raised intact multi-turn span coverage from `57.1%` (`8/14`) to `71.4%` (`10/14`) and lifted `Word+Char3 TF-IDF` `Recall@1` from `86.7%` to `90.0%` (`MRR@4 = 0.939`, `Recall@4 = 100.0%`), outperforming `FTS5 BM25` (`83.3%` `Recall@1`, `96.7%` `Recall@4`).
+  - Auditing the `rag.py` small-talk pre-filter over 24 utterances yielded `91.7%` greeting recall (`11/12`) and `61.1%` precision (`66.7%` accuracy), exposing false positives from the 12-character fallback on terse unpunctuated queries (e.g., `Sprint 2`, `Confluence`).
+
+```bash
+python3 evaluation/eval_meeting_rag.py
+```
+
+---
+
 ## Technical Documentation (`docs/`)
 
 Comprehensive architecture documents, Mermaid diagrams (`docs/diagrams/`), and printable PDFs (`docs/pdf/`) are included:
@@ -141,10 +156,10 @@ If referencing this project in academic or application materials:
 ```bibtex
 @misc{zaheri2026persianmeeting,
   author       = {Zaheri, Arvin},
-  title        = {Persian Meeting Intelligence: Multimodal AI Meeting Assistant and Acoustic Research},
+  title        = {Persian Meeting Intelligence: Grounded Question Answering and Structured Action Extraction for Code-Switched Persian Engineering Meetings},
   year         = {2026},
-  howpublished = {B.Sc. Final Year Project, University of Kurdistan},
-  note         = {Supervised by Dr. Rojiar Pir mohammadiani (https://research.uok.ac.ir/~rpirmohammadiani/en/)},
+  howpublished = {B.Sc. Final Project (Course 7016018), University of Kurdistan},
+  note         = {Supervised by Dr. Rojiar Pir Mohammadiani (https://research.uok.ac.ir/~rpirmohammadiani/en/); codebase, academic report, and acoustic notebooks},
   url          = {https://github.com/Rvin-zh/persian-meeting-intelligence}
 }
 ```

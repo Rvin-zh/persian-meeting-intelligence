@@ -14,6 +14,8 @@
 
 | فایل | محتوا |
 |------|--------|
+| [paper/Persian_Meeting_Intelligence_Academic_Paper.pdf](paper/Persian_Meeting_Intelligence_Academic_Paper.pdf) | **گزارش آکادمیک انگلیسی (PDF / [Markdown](paper/Persian_Meeting_Intelligence_Academic_Paper.md))** — گزارش کامل پروژه کارشناسی با بنچمارک بازیابی و تحلیل خطا |
+| [../evaluation/eval_meeting_rag.py](../evaluation/eval_meeting_rag.py) | **ارزیابی آفلاین RAG ([نتایج](../evaluation/eval_results.json))** — مقایسه chunking ثابت/هم‌پوشان، FTS5 BM25، TF-IDF و Hybrid RRF روی ۳۰ پرس‌وجوی دوزبانه |
 | [CHANGELOG.md](CHANGELOG.md) | **تاریخچه تغییرات** — با هر feature به‌روز شود |
 | [screenshots/](screenshots/) | **اسکرین‌شات UI/UX** — خانه، جلسه، تسک‌ها، تنظیمات |
 | [superpowers/specs/2026-05-26-meeting-assistant-design.md](superpowers/specs/2026-05-26-meeting-assistant-design.md) | Spec طراحی |
@@ -47,4 +49,4 @@ chmod +x scripts/capture-ui-screenshots.sh
 
 ## مخزن کد
 
-https://github.com/Rvin-zh/meeting-assistant
+https://github.com/Rvin-zh/persian-meeting-intelligence

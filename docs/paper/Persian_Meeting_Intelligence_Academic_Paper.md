@@ -1,0 +1,62 @@
+# Persian Meeting Intelligence: Grounded Question Answering and Structured Action Extraction for Code-Switched Persian Engineering Meetings
+
+**Arvin Zaheri**  
+Department of Computer Engineering, Faculty of Engineering, University of Kurdistan, Sanandaj, Iran  
+Supervised by Dr. Rojiar Pir Mohammadiani | Course: Project (7016018), Spring 2026 | Repository: [github.com/Rvin-zh/persian-meeting-intelligence](https://github.com/Rvin-zh/persian-meeting-intelligence)
+
+---
+
+## Abstract
+
+Persian engineering teams mix English technical terms into Persian speech during meetings, leaving transcripts that standard monolingual tools index poorly. This report documents Persian Meeting Intelligence, a bilingual meeting analysis and retrieval-augmented question answering system built for my Bachelor's final project. The system pairs a FastAPI backend and a right-to-left Astro web client with Gemini audio transcription, SQLite and ChromaDB storage, and three typed Pydantic AI agents for structured analysis, citation-grounded question answering, and facilitation feedback. To curb unsupported claims, the question answering agent filters small talk before retrieval, restricts answers to four transcript chunks, attaches brief chunk citations, and outputs a fixed refusal when evidence is missing. Verification spans 18 automated pytest modules over synthetic bilingual scrum, planning, and review transcripts, followed by a failure analysis separating retrieval errors from reading errors.
+
+## 1. Introduction
+
+Engineering meetings settle design choices and ownership, yet teams quickly lose that record. Persian-speaking software teams face an added hurdle when speakers mix English library names and API routes into Persian sentences. Standard transcription and summarization pipelines frequently mangle mixed terminology or hallucinate speaker attributions when users query earlier discussions. A fluent answer still hides a basic diagnostic question. When a reply fails, did dense retrieval return the wrong passage or did the language model misread the right one? Persian Meeting Intelligence tackles these workflow and grounding demands inside a local architecture combining SQLite persistence, embedded ChromaDB retrieval, schema-typed agents, and bilingual Jira issue export. The sections below describe the related literature, system architecture, software verification, and failure modes that motivate future human-evaluated benchmarking.
+
+## 2. Related Work
+
+Spoken meetings differ from edited documents because decisions emerge across multiple speakers, interruptions, and drifting topics. Zhong et al. (2021) formalized that challenge in QMSum, demonstrating that targeted queries over long meetings depend on locating relevant dialogue spans before summarizing. Retrieval-Augmented Generation (Lewis et al., 2020) pairs dense retrieval with neural generation so model outputs stay anchored in external records. At the storage layer, Hierarchical Navigable Small World (HNSW) graphs support fast cosine search over dense embeddings in lightweight local indexes (Malkov & Yashunin, 2020). Neural generators still produce unsupported statements, a problem surveyed across generation tasks by Ji et al. (2023). To make outputs auditable, Gao et al. (2023) built the ALCE benchmark for automatic citation checks and found that strong models still miss complete citation support on many complex queries. From an engineering standpoint, Barnett et al. (2024) cataloged seven recurring RAG failure points, spanning missed top-ranked passages, incomplete extraction, and formatting breakdowns. To separate those failure modes, Es et al. (2024) introduced RAGAS, splitting evaluation into faithfulness, answer relevancy, context precision, and context recall.
+
+## 3. System Architecture and Methodology
+
+The platform separates presentation from inference by pairing an Astro 5 right-to-left web interface with an asynchronous FastAPI backend over REST. Users submit plain transcripts or upload recordings up to 20 MB across six audio formats. Audio ingestion calls Gemini at temperature 0.2 with a prompt enforcing one turn per line containing a timestamp, speaker label, and spoken utterance. The parser in transcript.py extracts timestamped turns with regular expressions and falls back when timestamps are missing. The chunker groups parsed turns into non-overlapping windows of four turns (CHUNK_SIZE = 4), retaining the speaker name for single-speaker blocks and a multi-speaker label otherwise. Storage relies on two embedded local engines. SQLite (schema version 3) persists transcripts, summaries, decisions, task lists, speaker-to-Jira mappings, and an FTS5 table using the unicode61 tokenizer for keyword search. Alongside it, ChromaDB stores meeting chunks in a cosine HNSW index embedded with gemini-embedding-001 using separate RETRIEVAL_DOCUMENT and RETRIEVAL_QUERY task types.
+
+Model inference runs through three Pydantic AI agents bound to strict output schemas so downstream code receives validated fields. The analysis agent adapts its instructions to four meeting types (standup, planning, review, and general) and emits Persian interface fields paired with English titles and context for Jira issues. The question answering agent adds explicit guardrails before and after generation. A pre-filter detects Persian and English greetings or very short non-questions and routes them to a separate reply agent with empty citations. Meeting queries fetch the top four chunks from ChromaDB and instruct the model to rely strictly on that context, cite only used chunk IDs trimmed to 120 characters, and reply with a fixed Persian refusal when no evidence supports an answer. Finally, the facilitation agent reads speaker turn shares, decisions, and open tasks to produce a non-blaming coaching report, a follow-up agenda, and a 1-to-5 meeting score.
+
+## 4. Implementation, Verification, and Offline Evaluation
+
+The backend includes 18 automated pytest modules covering unit and integration paths. Deterministic tests check transcript parsing, four-turn chunking, SQLite migrations, FTS5 search, ChromaDB indexing, small-talk bypass, citation trimming, Jira assignee mapping, and REST error handling. End-to-end checks also run over three synthetic bilingual transcripts from engineering meetings. These tests confirm structural integrity and refusal behavior on controlled inputs, while leaving large-scale human evaluation on live organizational audio to future work.
+
+To pair software tests with quantitative evidence, I ran a reproducible offline benchmark over the three synthetic transcripts (151 turns) using 30 annotated bilingual queries mapped to exact turn indices. The experiment compared non-overlapping four-turn windows (40 chunks) against overlapping stride-two windows (74 chunks) across SQLite FTS5 BM25, word-and-trigram TF-IDF, and hybrid Reciprocal Rank Fusion at top_k = 4 (Table 1). Overlapping windows raised intact multi-turn span coverage from 57.1% (8/14) to 71.4% (10/14) and lifted word-and-trigram TF-IDF Recall@1 from 86.7% to 90.0% (MRR@4 0.939, Recall@4 100%, median latency 0.08 ms). Subword trigrams beat plain FTS5 BM25 (83.3% Recall@1, 96.7% Recall@4) because character matches bridge Persian suffixes and Latin identifiers. Auditing the small-talk filter in rag.py on 24 bilingual utterances exposed two real bugs. Greeting recall reached 91.7% (11/12, missing one Persian question-mark variant), while precision fell to 61.1% (66.7% accuracy) because the 12-character fallback misclassified 7 of 12 terse queries like Sprint 2 and Confluence as small talk. Because this benchmark tests synthetic transcripts offline without live dense embeddings or human faithfulness ratings, it serves strictly as a reproducible local baseline.
+
+**Table 1. Offline retrieval and chunking benchmark over 30 annotated bilingual queries (151 turns, top_k = 4).**
+
+| Chunking / Method | Chunks | Span Intact | Recall@1 | Recall@4 | MRR@4 | Latency |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fixed (size 4, stride 4) — FTS5 BM25 | 40 | 8/14 (57.1%) | 83.3% | 96.7% | 0.892 | 0.07 ms |
+| Fixed (size 4, stride 4) — Word+Char3 TF-IDF | 40 | 8/14 (57.1%) | 86.7% | 100.0% | 0.922 | 0.05 ms |
+| Fixed (size 4, stride 4) — Hybrid RRF | 40 | 8/14 (57.1%) | 86.7% | 100.0% | 0.922 | 0.14 ms |
+| Overlap (size 4, stride 2) — FTS5 BM25 | 74 | 10/14 (71.4%) | 83.3% | 96.7% | 0.883 | 0.09 ms |
+| Overlap (size 4, stride 2) — Word+Char3 TF-IDF | 74 | 10/14 (71.4%) | 90.0% | 100.0% | 0.939 | 0.09 ms |
+| Overlap (size 4, stride 2) — Hybrid RRF | 74 | 10/14 (71.4%) | 90.0% | 96.7% | 0.922 | 0.20 ms |
+
+*Small-talk pre-filter audit (24 utterances): Recall 91.7% (11/12), Precision 61.1%, Accuracy 66.7% (7 false positives on terse unpunctuated queries).*
+
+## 5. Failure Analysis and Limitations
+
+Operating the prototype exposed a core reliability problem matching Barnett et al. (2024): incorrect answers look alike to the user even when their root causes lie in different components. Two design choices drive most retrieval misses. Non-overlapping four-turn windows can separate a proposal from its agreement across chunk borders, and dense retrieval with top_k = 4 can rank broad discussion above a terse commitment holding English technical terms. Reading errors happen even when the right passage reaches the prompt, such as misattributing a remark inside a multi-speaker chunk or turning a tentative idea into a confirmed decision. Citation verification remains incomplete. While the backend trims returned excerpts for display, it does not yet run an automated entailment check confirming that each cited chunk backs every claim, a gap noted by Gao et al. (2023). Measuring context recall separately from answer faithfulness, as proposed in RAGAS (Es et al., 2024), is needed before teams should export Jira tasks without human review.
+
+## 6. Conclusion and Future Work
+
+Persian Meeting Intelligence offers a practical local pipeline for indexing and querying code-switched Persian engineering meetings with Jira export. Pairing SQLite FTS5, ChromaDB cosine search, typed Pydantic AI agents, and explicit refusal rules establishes a clean baseline while clarifying the limits of fixed chunking and dense-only search. Future work centers on hybrid lexical-dense retrieval with reranking alongside an annotated Persian meeting benchmark that scores retrieval recall and claim faithfulness separately.
+
+## References
+
+- Barnett, S., Kurniawan, S., Thudumu, S., Brannelly, Z., & Abdelrazek, M. (2024). Seven Failure Points When Engineering a Retrieval Augmented Generation System. In Proceedings of the IEEE/ACM 3rd International Conference on AI Engineering - Software Engineering for AI (CAIN 2024).
+- Es, S., James, J., Espinosa-Anke, L., & Schockaert, S. (2024). RAGAS: Automated Evaluation of Retrieval Augmented Generation. In Proceedings of the 18th Conference of the European Chapter of the Association for Computational Linguistics: System Demonstrations (EACL 2024), pp. 150-158.
+- Gao, T., Yen, H., Yu, J., & Chen, D. (2023). Enabling Large Language Models to Generate Text with Citations. In Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing (EMNLP 2023), pp. 6465-6488.
+- Ji, Z., Lee, N., Frieske, R., Yu, T., Su, D., Xu, Y., Ishii, E., Bang, Y. J., Madotto, A., & Fung, P. (2023). Survey of Hallucination in Natural Language Generation. ACM Computing Surveys, 55(12), Article 248, pp. 1-38.
+- Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Kuttler, H., Lewis, M., Yih, W., Rocktaschel, T., Riedel, S., & Kiela, D. (2020). Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. In Advances in Neural Information Processing Systems (NeurIPS 2020), Vol. 33, pp. 9459-9474.
+- Malkov, Y. A., & Yashunin, D. A. (2020). Efficient and Robust Approximate Nearest Neighbor Search Using Hierarchical Navigable Small World Graphs. IEEE Transactions on Pattern Analysis and Machine Intelligence (TPAMI), 42(4), pp. 824-836.
+- Zhong, M., Yin, D., Yu, T., Zaidi, A., Mutuma, M., Jha, R., Awadallah, A. H., Celikyilmaz, A., Liu, Y., Qiu, X., & Radev, D. (2021). QMSum: A New Benchmark for Query-based Multi-domain Meeting Summarization. In Proceedings of the 2021 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT 2021), pp. 5905-5921.
