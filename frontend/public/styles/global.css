@@ -566,6 +566,36 @@ textarea { min-height: 160px; resize: vertical; line-height: 1.65; }
   border-top: 1px dashed var(--border);
 }
 .cite-item { display: inline-block; margin-left: 0.5rem; }
+
+/* Pure English LTR overrides */
+html[dir="ltr"] .search-bar input {
+  padding-right: 1rem;
+  padding-left: 2.75rem;
+}
+html[dir="ltr"] .search-icon {
+  right: auto;
+  left: 0.9rem;
+}
+html[dir="ltr"] .summary-box {
+  border-right: none;
+  border-left: 3px solid var(--accent);
+}
+html[dir="ltr"] .point-list li {
+  padding-right: 0.85rem;
+  padding-left: 1.5rem;
+}
+html[dir="ltr"] .point-list li::before {
+  right: auto;
+  left: 0.5rem;
+}
+html[dir="ltr"] .task-table th,
+html[dir="ltr"] .task-table td {
+  text-align: left;
+}
+html[dir="ltr"] .cite-item {
+  margin-left: 0;
+  margin-right: 0.5rem;
+}
 .cite-item strong { color: var(--accent-hover); }
 
 .ask-form {

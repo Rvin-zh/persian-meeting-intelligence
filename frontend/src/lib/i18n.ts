@@ -19,6 +19,11 @@ export function resolveLang(
   return 'fa';
 }
 
+export function routeFor(lang: Lang, subpath = ''): string {
+  const clean = subpath.startsWith('/') ? subpath : subpath ? `/${subpath}` : '';
+  return `/${lang}${clean}`;
+}
+
 export function getClientLang(): Lang {
   if (typeof document !== 'undefined' && document.documentElement.lang === 'en') {
     return 'en';
@@ -93,7 +98,7 @@ const STRINGS = {
     homeTitle: 'خانه — دستیار جلسه',
     heroTitle: 'دستیار جلسه سازمانی',
     heroDesc:
-      'transcript فارسی/انگلیسی یا فایل صوتی را با حفاظت از داده‌های حساس (PII) به خلاصه، تسک، پرسش‌وپاسخ مبتنی بر شواهد و issue در Jira تبدیل کنید.',
+      'رونوشت فارسی یا فایل صوتی جلسه را با حفاظت از داده‌های حساس (PII) به خلاصه، تسک‌های بررسی‌شده، پرسش‌وپاسخ مبتنی بر شواهد و issue در Jira تبدیل کنید.',
     recentMeetings: 'جلسات اخیر',
     searchPlaceholder: 'جستجو در عنوان و خلاصه…',
     allTypes: 'همه انواع',
@@ -207,7 +212,7 @@ const STRINGS = {
     facilitationAgenda: 'دستور کار پیشنهادی جلسه بعد',
     facilitationTimebox: 'پیشنهاد timebox',
     govHeading: 'حریم خصوصی (PII) و نظارت انسانی (AI Governance)',
-    govSub: 'تشخیص ترکیبی داده‌های حساس فارسی–انگلیسی، ناشناس‌سازی پیش از LLM و صف تأیید انسانی Jira',
+    govSub: 'تشخیص ترکیبی داده‌های حساس فارسی، ناشناس‌سازی پیش از LLM و صف تأیید انسانی Jira',
     runPiiScanBtn: 'اسکن و ناشناس‌سازی متن جلسه',
     piiScanInitial: 'برای مشاهده جزئیات داده‌های حساس شناسایی‌شده، روی دکمه اسکن کلیک کنید یا تب را باز کنید.',
     approvalQueueHeading: 'صف تأیید انسانی پیش از ثبت Jira',
@@ -254,14 +259,14 @@ const STRINGS = {
     homeTitle: 'Home — Meeting Intelligence',
     heroTitle: 'Enterprise Meeting Intelligence',
     heroDesc:
-      'Convert Persian/English transcripts or meeting audio into executive summaries, verified action items, privacy-protected RAG Q&A, and human-approved Jira issues.',
+      'Convert English transcripts or meeting audio into executive summaries, verified action items, privacy-protected RAG Q&A, and human-approved Jira issues.',
     recentMeetings: 'Recent Meetings',
     searchPlaceholder: 'Search title and summary…',
     allTypes: 'All types',
     projectFilter: 'Project (e.g. KAN)',
     tagFilter: 'Tag',
     sampleMeetings: 'Synthetic Sample Transcripts',
-    sampleSubtitle: 'One-click demo analysis on synthetic bilingual meetings',
+    sampleSubtitle: 'One-click demo analysis on synthetic English meetings',
     processSample: 'Analyze Sample',
     newTranscript: 'New Transcript',
     newTranscriptHint: 'Paste text, upload a transcript, or record audio — expected turn format:',
@@ -368,7 +373,7 @@ const STRINGS = {
     facilitationAgenda: 'Suggested Next Agenda',
     facilitationTimebox: 'Timebox Recommendation',
     govHeading: 'Privacy (PII) & Human-in-the-Loop Governance',
-    govSub: 'Hybrid Persian–English PII detection, pre-LLM pseudonymisation, and Jira human approval queue',
+    govSub: 'Hybrid PII detection, pre-LLM pseudonymisation, and Jira human approval queue',
     runPiiScanBtn: 'Scan & Pseudonymise Transcript',
     piiScanInitial: 'Open this tab or click Scan to inspect detected PII and pseudonymised output.',
     approvalQueueHeading: 'Human Approval Queue (Before Jira Creation)',

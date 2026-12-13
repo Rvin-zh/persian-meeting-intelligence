@@ -4,7 +4,7 @@ import re
 from pydantic_ai import Agent
 
 from backend.config import GEMINI_MODEL, GOOGLE_API_KEY
-from backend.models.schemas import ChunkCitation, PrivacyMode, PrivacyReport, RagAnswer
+from backend.models.schemas import AppLang, ChunkCitation, PrivacyMode, PrivacyReport, RagAnswer
 from backend.services.accountability import verify_rag_answer
 from backend.services.privacy import PseudonymVault, detect_pii_leakage, protect_text
 from backend.services.vector_store import VectorStore
@@ -77,11 +77,12 @@ async def ask_meeting(
     vector_store: VectorStore,
     *,
     privacy_mode: PrivacyMode = "hybrid",
+    lang: AppLang = "fa",
 ) -> RagAnswer:
     question = question.strip()
     if not question:
         return RagAnswer(
-            answer="لطفاً سوال خود را بنویسید.",
+            answer="Please enter your question." if lang == "en" else "لطفاً سوال خود را بنویسید.",
             sources=[],
             used_meeting_context=False,
         )
@@ -96,7 +97,11 @@ async def ask_meeting(
     chunks = await vector_store.search(meeting_id, question, top_k=4)
     if not chunks:
         return RagAnswer(
-            answer="در این جلسه اطلاعاتی مرتبط با این سوال یافت نشد.",
+            answer=(
+                "No relevant information was found in this meeting."
+                if lang == "en"
+                else "در این جلسه اطلاعاتی مرتبط با این سوال یافت نشد."
+            ),
             sources=[],
             used_meeting_context=True,
             confidence=0.0,
@@ -112,10 +117,11 @@ async def ask_meeting(
         question, mode=privacy_mode, vault=vault
     )
 
+    lang_hint = " (Reply in English.)" if lang == "en" else ""
     prompt = (
         f"--- Transcript context (internal, do not dump verbatim) ---\n{protected_context}\n"
         f"--- End context ---\n\n"
-        f"User question: {protected_question}"
+        f"User question{lang_hint}: {protected_question}"
     )
     result = await rag_agent.run(prompt)
     answer = result.output
@@ -155,13 +161,19 @@ async def ask_meeting(
         )
     answer.sources = trimmed_sources
 
-    verification = verify_rag_answer(answer.answer, answer.sources, chunks)
+    verification = verify_rag_answer(answer.answer, answer.sources, chunks, lang=lang)
     answer.verification = verification
     answer.confidence = verification.confidence
     answer.abstained = verification.should_abstain
-    if verification.should_abstain and "یافت نشد" not in answer.answer:
-        answer.answer = (
-            f"هشدار اطمینان پایین ({verification.confidence:.2f}): شواهد کافی در متن جلسه برای تایید کامل این پاسخ یافت نشد.\n\n"
-            f"{answer.answer}"
-        )
+    if verification.should_abstain and "یافت نشد" not in answer.answer and "not found" not in answer.answer.lower():
+        if lang == "en":
+            answer.answer = (
+                f"Low confidence warning ({verification.confidence:.2f}): Insufficient transcript evidence to fully verify this response.\n\n"
+                f"{answer.answer}"
+            )
+        else:
+            answer.answer = (
+                f"هشدار اطمینان پایین ({verification.confidence:.2f}): شواهد کافی در متن جلسه برای تایید کامل این پاسخ یافت نشد.\n\n"
+                f"{answer.answer}"
+            )
     return answer

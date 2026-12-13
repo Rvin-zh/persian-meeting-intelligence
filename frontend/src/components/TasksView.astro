@@ -1,0 +1,105 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { t, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const ui = t(lang);
+---
+<Layout title={ui.tasksPageTitle} lang={lang} routePath="/tasks">
+  <div id="tasks-app" data-lang={lang}>
+    <section class="hero" style="padding-top:1rem">
+      <h1>{ui.tasksHeading}</h1>
+      <p>{ui.tasksSub}</p>
+    </section>
+
+    <div id="error" class="alert alert-error hidden"></div>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>{ui.tasksListHeading}</h2>
+          <p class="muted" id="task-count">{ui.loadingText}</p>
+        </div>
+        <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.9rem;cursor:pointer">
+          <input type="checkbox" id="open-only" />
+          {ui.openOnly}
+        </label>
+      </div>
+      <div id="tasks-table-wrap"></div>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { api, escapeHtml } from '../lib/api';
+  import type { MeetingType } from '../lib/api';
+  import { meetingTypeLabel, priorityLabelLocalized, routeFor, t, type Lang } from '../lib/i18n';
+
+  const appEl = document.getElementById('tasks-app');
+  const lang: Lang = appEl?.dataset.lang === 'en' ? 'en' : 'fa';
+  const ui = t(lang);
+
+  const errorEl = document.getElementById('error')!;
+  const wrap = document.getElementById('tasks-table-wrap')!;
+  const countEl = document.getElementById('task-count')!;
+  const openOnlyEl = document.getElementById('open-only') as HTMLInputElement;
+
+  function showError(msg: string) {
+    errorEl.textContent = msg;
+    errorEl.classList.remove('hidden');
+  }
+
+  async function loadTasks() {
+    try {
+      const items = await api.listTasks(openOnlyEl.checked, lang);
+      countEl.textContent = `${items.length} ${ui.taskWord}`;
+      if (!items.length) {
+        wrap.innerHTML = `<p class="muted">${ui.tasksEmpty}</p>`;
+        return;
+      }
+      wrap.innerHTML = `
+        <table class="task-table">
+          <thead>
+            <tr>
+              <th>${ui.colTask}</th>
+              <th>${ui.colMeeting}</th>
+              <th>${ui.colAssignee}</th>
+              <th>${ui.colDeadline}</th>
+              <th>${ui.colPriority}</th>
+              <th>Jira</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items
+              .map((item) => {
+                const mType = meetingTypeLabel((item.meeting_type ?? 'general') as MeetingType, lang);
+                const taskTitle = lang === 'en' ? (item.title_en || item.title) : item.title;
+                const jiraCell = item.jira_key
+                  ? `<code dir="ltr">${escapeHtml(item.jira_key)}</code>`
+                  : '<span class="muted">—</span>';
+                return `<tr>
+                  <td><strong>${escapeHtml(taskTitle)}</strong></td>
+                  <td>
+                    <a href="${routeFor(lang, `/meeting/${item.meeting_id}`)}">${escapeHtml(item.meeting_title)}</a>
+                    <div class="muted" style="font-size:0.78rem">${escapeHtml(mType)}${item.project_key ? ' · ' + escapeHtml(item.project_key) : ''}</div>
+                  </td>
+                  <td>${escapeHtml(item.assignee ?? '—')}</td>
+                  <td>${escapeHtml(item.deadline ?? '—')}</td>
+                  <td><span class="badge badge-${item.priority}">${escapeHtml(priorityLabelLocalized(item.priority, lang))}</span></td>
+                  <td>${jiraCell}</td>
+                </tr>`;
+              })
+              .join('')}
+          </tbody>
+        </table>`;
+    } catch (e) {
+      showError(String(e));
+    }
+  }
+
+  openOnlyEl.addEventListener('change', loadTasks);
+  loadTasks();
+</script>

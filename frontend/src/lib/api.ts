@@ -182,6 +182,7 @@ export interface ListMeetingsParams {
   type?: MeetingType;
   project?: string;
   tag?: string;
+  lang?: 'fa' | 'en';
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -215,11 +216,20 @@ export const api = {
         type: params.type,
         project: params.project,
         tag: params.tag,
+        lang: params.lang,
       })}`
     ),
-  listTasks: (openOnly = false) =>
-    request<ActionItem[]>(`/api/tasks${openOnly ? '?open_only=true' : ''}`),
-  listSynthetic: () => request<{ id: string; filename: string; title: string }[]>('/api/meetings/synthetic'),
+  listTasks: (openOnly = false, lang?: 'fa' | 'en') =>
+    request<ActionItem[]>(
+      `/api/tasks${buildQuery({
+        open_only: openOnly ? 'true' : undefined,
+        lang,
+      })}`
+    ),
+  listSynthetic: (lang?: 'fa' | 'en') =>
+    request<{ id: string; filename: string; title: string }[]>(
+      `/api/meetings/synthetic${buildQuery({ lang })}`
+    ),
   createFromSynthetic: (id: string) =>
     request<MeetingRecord>(`/api/meetings/synthetic/${id}`, { method: 'POST' }),
   createMeeting: (
@@ -230,6 +240,7 @@ export const api = {
       tags?: string[];
       projectKey?: string;
       privacyMode?: PrivacyMode;
+      language?: 'fa' | 'en';
     }
   ) =>
     request<MeetingRecord>('/api/meetings', {
@@ -241,6 +252,7 @@ export const api = {
         tags: opts?.tags ?? [],
         project_key: opts?.projectKey ?? '',
         privacy_mode: opts?.privacyMode ?? 'hybrid',
+        language: opts?.language ?? 'fa',
       }),
     }),
   transcribeAudio: async (file: Blob, filename = 'recording.webm') => {
@@ -262,26 +274,29 @@ export const api = {
   getFacilitation: (id: string) =>
     request<FacilitationReport>(`/api/meetings/${id}/facilitation`),
   exportUrl: (id: string) => `${API_BASE}/api/meetings/${id}/export`,
-  ask: (id: string, question: string, privacy_mode: PrivacyMode = 'hybrid') =>
+  ask: (id: string, question: string, privacy_mode: PrivacyMode = 'hybrid', language: 'fa' | 'en' = 'fa') =>
     request<RagAnswer>(`/api/meetings/${id}/ask`, {
       method: 'POST',
-      body: JSON.stringify({ question, privacy_mode }),
+      body: JSON.stringify({ question, privacy_mode, language }),
     }),
   privacyScan: (text: string, mode: PrivacyMode = 'hybrid') =>
     request<PrivacyScanResponse>('/api/privacy/scan', {
       method: 'POST',
       body: JSON.stringify({ text, mode }),
     }),
-  jiraVerify: (id: string) =>
+  jiraVerify: (id: string, lang: 'fa' | 'en' = 'fa') =>
     request<{ meeting_id: string; audits: JiraTaskAudit[]; requires_any_approval: boolean }>(
-      `/api/meetings/${id}/jira/verify`,
+      `/api/meetings/${id}/jira/verify${buildQuery({ lang })}`,
       { method: 'POST' }
     ),
-  requestJiraApproval: (id: string, task_indices?: number[]) =>
-    request<{ queued: ApprovalRequestRecord[] }>(`/api/meetings/${id}/jira/approvals`, {
-      method: 'POST',
-      body: JSON.stringify({ task_indices }),
-    }),
+  requestJiraApproval: (id: string, task_indices?: number[], lang: 'fa' | 'en' = 'fa') =>
+    request<{ queued: ApprovalRequestRecord[] }>(
+      `/api/meetings/${id}/jira/approvals${buildQuery({ lang })}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ task_indices }),
+      }
+    ),
   listApprovals: (params: { status?: string; meeting_id?: string } = {}) =>
     request<ApprovalRequestRecord[]>(
       `/api/approvals${buildQuery({ status: params.status, meeting_id: params.meeting_id })}`

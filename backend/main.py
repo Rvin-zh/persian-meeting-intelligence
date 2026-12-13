@@ -13,6 +13,7 @@ from backend.config import (
 )
 from backend.models.schemas import (
     ActionItem,
+    AppLang,
     ApprovalDecisionRequest,
     ApprovalRequestRecord,
     AskRequest,
@@ -75,24 +76,28 @@ async def list_meetings(
     type: MeetingType | None = Query(None, alias="type"),
     project: str | None = Query(None),
     tag: str | None = Query(None),
+    lang: AppLang | None = Query(None),
 ) -> list[MeetingRecord]:
     if q and q.strip():
         return meeting_store.search(
-            q.strip(), meeting_type=type, project_key=project, tag=tag
+            q.strip(), meeting_type=type, project_key=project, tag=tag, language=lang
         )
-    return meeting_store.list_all(meeting_type=type, project_key=project, tag=tag)
+    return meeting_store.list_all(
+        meeting_type=type, project_key=project, tag=tag, language=lang
+    )
 
 
 @app.get("/api/tasks", response_model=list[ActionItem])
 async def list_tasks(
     open_only: bool = Query(False, description="فقط تسک‌های بدون Jira key"),
+    lang: AppLang | None = Query(None),
 ) -> list[ActionItem]:
-    return meeting_store.list_action_items(open_only=open_only)
+    return meeting_store.list_action_items(open_only=open_only, language=lang)
 
 
 @app.get("/api/meetings/synthetic")
-async def list_synthetic() -> list[dict[str, str]]:
-    return meeting_store.list_synthetic()
+async def list_synthetic(lang: AppLang | None = Query(None)) -> list[dict[str, str]]:
+    return meeting_store.list_synthetic(language=lang)
 
 
 @app.post("/api/transcribe", response_model=TranscribeResponse)
@@ -122,10 +127,12 @@ async def create_from_synthetic(file_id: str) -> MeetingRecord:
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    synth_lang: AppLang = "en" if file_id.startswith("meeting-en-") else "fa"
     try:
         return await ingest_meeting(
             transcript,
             source=f"synthetic:{file_id}",
+            language=synth_lang,
             store=meeting_store,
             vector_store=vector_store,
         )
@@ -156,6 +163,7 @@ async def create_meeting(body: CreateMeetingRequest) -> MeetingRecord:
             meeting_type=body.meeting_type,
             tags=body.tags,
             project_key=body.project_key,
+            language=body.language,
             privacy_mode=body.privacy_mode,
             store=meeting_store,
             vector_store=vector_store,
@@ -238,6 +246,7 @@ async def ask_question(meeting_id: str, body: AskRequest):
             body.question,
             vector_store,
             privacy_mode=body.privacy_mode,
+            lang=body.language,
         )
         return answer
     except Exception as exc:
@@ -258,7 +267,7 @@ async def jira_preview(meeting_id: str):
 
 
 @app.post("/api/meetings/{meeting_id}/jira/verify")
-async def jira_verify(meeting_id: str) -> dict:
+async def jira_verify(meeting_id: str, lang: AppLang = Query("fa")) -> dict:
     record = meeting_store.get(meeting_id)
     if not record:
         raise HTTPException(status_code=404, detail="جلسه یافت نشد")
@@ -266,6 +275,7 @@ async def jira_verify(meeting_id: str) -> dict:
         record.analysis.tasks,
         record.transcript,
         assignee_map.resolve_account_id,
+        lang=lang,
     )
     return {
         "meeting_id": meeting_id,
@@ -276,7 +286,9 @@ async def jira_verify(meeting_id: str) -> dict:
 
 @app.post("/api/meetings/{meeting_id}/jira/approvals")
 async def request_jira_approvals(
-    meeting_id: str, body: JiraCreateRequest | None = None
+    meeting_id: str,
+    body: JiraCreateRequest | None = None,
+    lang: AppLang = Query("fa"),
 ) -> dict:
     record = meeting_store.get(meeting_id)
     if not record:
@@ -301,6 +313,7 @@ async def request_jira_approvals(
             record.analysis.tasks,
             record.transcript,
             assignee_map.resolve_account_id,
+            lang=lang,
         )
     }
     queued: list[ApprovalRequestRecord] = []

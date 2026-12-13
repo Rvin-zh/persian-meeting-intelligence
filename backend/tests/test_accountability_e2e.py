@@ -215,3 +215,66 @@ class TestJiraApprovalE2E:
         assert data["abstained"] is True
         assert data["confidence"] < 0.40
         assert "هشدار اطمینان پایین" in data["answer"]
+
+    def test_english_separation_endpoints_and_reasons(
+        self, approval_client, meeting_store
+    ):
+        client, _, _ = approval_client
+        fa_rec = MeetingRecord(
+            id="m-sep-fa",
+            title="جلسه فارسی",
+            transcript="[۰۹:۰۰] سارا: تسک آماده است.",
+            analysis=MeetingAnalysis(
+                title="جلسه فارسی",
+                summary="خلاصه فارسی",
+                tasks=[MeetingTask(title="تسک فارسی", title_en="Persian task", priority="low")],
+            ),
+            created_at="2026-06-01T00:00:00+00:00",
+            language="fa",
+        )
+        en_rec = MeetingRecord(
+            id="m-sep-en",
+            title="English Standup",
+            transcript="[09:00] Alice Bennett: Review KAN-402.",
+            analysis=MeetingAnalysis(
+                title="English Standup",
+                title_en="English Standup",
+                summary="Review auth monitoring alerts.",
+                tasks=[
+                    MeetingTask(
+                        title="Add monitoring alerts",
+                        title_en="Add monitoring alerts",
+                        assignee="David Chen",
+                        priority="high",
+                        context="Email david.chen@example.org",
+                    )
+                ],
+            ),
+            created_at="2026-06-02T00:00:00+00:00",
+            language="en",
+        )
+        meeting_store.save(fa_rec)
+        meeting_store.save(en_rec)
+
+        en_list = client.get("/api/meetings", params={"lang": "en"}).json()
+        assert [m["id"] for m in en_list] == ["m-sep-en"]
+        fa_list = client.get("/api/meetings", params={"lang": "fa"}).json()
+        assert [m["id"] for m in fa_list] == ["m-sep-fa"]
+
+        en_tasks = client.get("/api/tasks", params={"lang": "en"}).json()
+        assert len(en_tasks) == 1
+        assert en_tasks[0]["language"] == "en"
+
+        verify_en = client.post(
+            f"/api/meetings/{en_rec.id}/jira/verify", params={"lang": "en"}
+        ).json()
+        reasons_joined = " ".join(verify_en["audits"][0]["reasons"])
+        assert "Evidence confidence" in reasons_joined or "Jira account" in reasons_joined or "PII" in reasons_joined
+        # Ensure zero Persian characters leak into English verify reasons
+        assert not any("\u0600" <= ch <= "\u06FF" for ch in reasons_joined)
+
+        synth_en = client.get("/api/meetings/synthetic", params={"lang": "en"}).json()
+        assert any(item["id"].startswith("meeting-en-") for item in synth_en)
+        synth_fa = client.get("/api/meetings/synthetic", params={"lang": "fa"}).json()
+        assert all(not item["id"].startswith("meeting-en-") for item in synth_fa)
+

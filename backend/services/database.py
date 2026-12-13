@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS meetings (
     tasks_json TEXT NOT NULL DEFAULT '[]',
     created_at TEXT NOT NULL,
     source TEXT NOT NULL DEFAULT 'upload',
+    language TEXT NOT NULL DEFAULT 'fa',
     privacy_audit_json TEXT NOT NULL DEFAULT '{}'
 );
 """
@@ -96,6 +97,10 @@ def migrate_schema(conn: sqlite3.Connection) -> None:
         conn.execute(
             "ALTER TABLE meetings ADD COLUMN privacy_audit_json TEXT NOT NULL DEFAULT '{}'"
         )
+    if "language" not in cols:
+        conn.execute(
+            "ALTER TABLE meetings ADD COLUMN language TEXT NOT NULL DEFAULT 'fa'"
+        )
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_meetings_created_at ON meetings(created_at DESC)"
     )
@@ -104,6 +109,9 @@ def migrate_schema(conn: sqlite3.Connection) -> None:
     )
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_meetings_project ON meetings(project_key)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_meetings_language ON meetings(language)"
     )
     conn.executescript(FTS_DDL + SPEAKER_MAP_DDL + JIRA_APPROVAL_QUEUE_DDL)
 

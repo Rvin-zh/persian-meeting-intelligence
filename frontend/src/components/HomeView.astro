@@ -1,0 +1,351 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { getPrivacyModeLabel, meetingTypeLabel, t, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const ui = t(lang);
+---
+<Layout title={ui.homeTitle} lang={lang} routePath="">
+  <div id="home-app" data-lang={lang}>
+    <section class="hero">
+      <h1>{ui.heroTitle}</h1>
+      <p>{ui.heroDesc}</p>
+      <div id="status-pills" class="status-pills"></div>
+    </section>
+
+    <div id="error" class="alert alert-error hidden"></div>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>{ui.recentMeetings}</h2>
+          <p class="muted">{ui.searchPlaceholder}</p>
+        </div>
+      </div>
+      <div class="search-bar">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input type="search" id="search-input" placeholder={ui.searchPlaceholder} autocomplete="off" />
+      </div>
+      <div class="filter-row">
+        <select id="filter-type">
+          <option value="">{ui.allTypes}</option>
+          <option value="general">{meetingTypeLabel('general', lang)}</option>
+          <option value="standup">{meetingTypeLabel('standup', lang)}</option>
+          <option value="planning">{meetingTypeLabel('planning', lang)}</option>
+          <option value="review">{meetingTypeLabel('review', lang)}</option>
+        </select>
+        <input type="text" id="filter-project" placeholder={ui.projectFilter} dir="ltr" />
+        <input type="text" id="filter-tag" placeholder={ui.tagFilter} />
+      </div>
+      <div id="meetings-list" class="meeting-grid"></div>
+    </section>
+
+    <section class="card">
+      <h2>{ui.sampleMeetings}</h2>
+      <p class="muted">{ui.sampleSubtitle}</p>
+      <div id="synthetic-list" class="meeting-grid cols-3"></div>
+    </section>
+
+    <section class="card">
+      <h2>{ui.newTranscript}</h2>
+      <p class="muted">{ui.newTranscriptHint} <code dir="ltr">[09:00] Speaker: text</code></p>
+      <form id="upload-form">
+        <div class="grid-2" style="margin-bottom: 0.75rem;">
+          <div>
+            <label for="title">{ui.titleOpt}</label>
+            <input id="title" name="title" type="text" placeholder={ui.titlePlaceholder} />
+          </div>
+          <div>
+            <label for="meeting-type">{ui.meetingType}</label>
+            <select id="meeting-type" name="meeting_type">
+              <option value="general">{meetingTypeLabel('general', lang)}</option>
+              <option value="standup">{meetingTypeLabel('standup', lang)}</option>
+              <option value="planning">{meetingTypeLabel('planning', lang)}</option>
+              <option value="review">{meetingTypeLabel('review', lang)}</option>
+            </select>
+          </div>
+          <div>
+            <label for="project-key">{ui.projectOpt}</label>
+            <input id="project-key" name="project_key" type="text" placeholder="KAN" dir="ltr" />
+          </div>
+          <div>
+            <label for="privacy-mode">{ui.privacyModeIngest}</label>
+            <select id="privacy-mode" name="privacy_mode">
+              <option value="hybrid" selected>{getPrivacyModeLabel('hybrid', lang)}</option>
+              <option value="rule_based">{getPrivacyModeLabel('rule_based', lang)}</option>
+              <option value="baseline">{getPrivacyModeLabel('baseline', lang)}</option>
+            </select>
+          </div>
+        </div>
+        <label for="tags">{ui.tagsComma}</label>
+        <input id="tags" name="tags" type="text" placeholder="sprint-1, backend" dir="ltr" style="margin-bottom:0.75rem" />
+        <label for="transcript">{ui.transcriptLabel}</label>
+        <textarea id="transcript" name="transcript" placeholder={ui.transcriptPlaceholder}></textarea>
+        <label class="file-drop" for="file-input">
+          <input type="file" id="file-input" accept=".txt,.vtt,.srt,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm,audio/*" />
+          {ui.fileDrop}
+        </label>
+        <div class="voice-row">
+          <button type="button" class="btn btn-outline btn-sm" id="record-btn">{ui.recordBtn}</button>
+          <span id="record-status" class="muted" style="font-size:0.88rem"></span>
+        </div>
+        <button class="btn" type="submit" id="submit-btn" style="margin-top: 1rem; width: 100%;">
+          {ui.analyzeSubmit}
+        </button>
+      </form>
+    </section>
+  </div>
+</Layout>
+
+<div id="loading" class="loading-overlay hidden" aria-live="polite">
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <p id="loading-message">{ui.loadingAnalyze}</p>
+    <p class="muted" style="font-size:0.85rem;margin-top:0.5rem">{ui.loadingHint}</p>
+  </div>
+</div>
+
+<script>
+  import { api, escapeHtml } from '../lib/api';
+  import type { MeetingType, PrivacyMode } from '../lib/api';
+  import { formatDateLocalized, meetingTypeLabel, routeFor, t, type Lang } from '../lib/i18n';
+
+  const appEl = document.getElementById('home-app');
+  const lang: Lang = appEl?.dataset.lang === 'en' ? 'en' : 'fa';
+  const ui = t(lang);
+
+  const errorEl = document.getElementById('error')!;
+  const loadingEl = document.getElementById('loading')!;
+  const syntheticList = document.getElementById('synthetic-list')!;
+  const meetingsList = document.getElementById('meetings-list')!;
+  const searchInput = document.getElementById('search-input') as HTMLInputElement;
+  const filterType = document.getElementById('filter-type') as HTMLSelectElement;
+  const filterProject = document.getElementById('filter-project') as HTMLInputElement;
+  const filterTag = document.getElementById('filter-tag') as HTMLInputElement;
+  const loadingMessage = document.getElementById('loading-message')!;
+  const recordBtn = document.getElementById('record-btn') as HTMLButtonElement;
+  const recordStatus = document.getElementById('record-status')!;
+
+  const AUDIO_EXT = /\.(mp3|wav|m4a|aac|ogg|flac|webm)$/i;
+
+  let mediaRecorder: MediaRecorder | null = null;
+  let recordChunks: BlobPart[] = [];
+  let recordStream: MediaStream | null = null;
+
+  function showError(msg: string) {
+    errorEl.textContent = msg;
+    errorEl.classList.remove('hidden');
+  }
+
+  function setLoading(on: boolean, message = ui.loadingAnalyze) {
+    loadingEl.classList.toggle('hidden', !on);
+    loadingMessage.textContent = message;
+    (document.getElementById('submit-btn') as HTMLButtonElement).disabled = on;
+    recordBtn.disabled = on;
+  }
+
+  async function transcribeFile(file: File) {
+    setLoading(true, ui.loadingTranscribe);
+    errorEl.classList.add('hidden');
+    try {
+      const result = await api.transcribeAudio(file, file.name);
+      (document.getElementById('transcript') as HTMLTextAreaElement).value = result.transcript;
+      recordStatus.textContent = ui.transcribeDone;
+    } catch (e) {
+      showError(String(e));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function stopRecordStream() {
+    recordStream?.getTracks().forEach((tr) => tr.stop());
+    recordStream = null;
+  }
+
+  recordBtn.addEventListener('click', async () => {
+    if (mediaRecorder?.state === 'recording') {
+      mediaRecorder.stop();
+      return;
+    }
+    errorEl.classList.add('hidden');
+    try {
+      recordStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recordChunks = [];
+      mediaRecorder = new MediaRecorder(recordStream);
+      mediaRecorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) recordChunks.push(ev.data);
+      };
+      mediaRecorder.onstop = async () => {
+        recordBtn.textContent = ui.recordBtn;
+        recordStatus.textContent = '';
+        stopRecordStream();
+        const blob = new Blob(recordChunks, { type: mediaRecorder?.mimeType || 'audio/webm' });
+        if (!blob.size) {
+          showError(ui.emptyRecording);
+          return;
+        }
+        await transcribeFile(new File([blob], 'recording.webm', { type: blob.type }));
+      };
+      mediaRecorder.start();
+      recordBtn.textContent = ui.stopRecordBtn;
+      recordStatus.textContent = ui.recordingStatus;
+    } catch {
+      showError(ui.micDenied);
+      stopRecordStream();
+    }
+  });
+
+  async function loadHealth() {
+    const pills = document.getElementById('status-pills')!;
+    try {
+      const h = await api.health();
+      pills.innerHTML = `
+        <span class="pill ${h.google_api ? 'ok' : 'warn'}">${h.google_api ? '✓ Gemini' : '⚠ Gemini'}</span>
+        <span class="pill ${h.jira_configured ? 'ok' : 'warn'}">${h.jira_configured ? '✓ Jira' : '⚠ Jira'}</span>
+        <span class="pill ok">✓ SQLite</span>`;
+    } catch {
+      pills.innerHTML = `<span class="pill err">${ui.backendOffline}</span>`;
+    }
+  }
+
+  function renderMeetings(meetings: Awaited<ReturnType<typeof api.listMeetings>>) {
+    if (!meetings.length) {
+      meetingsList.innerHTML = `<p class="muted" style="grid-column:1/-1">${ui.noMeetings}</p>`;
+      return;
+    }
+    meetingsList.innerHTML = meetings
+      .map((m) => {
+        const type = (m.meeting_type ?? 'general') as MeetingType;
+        const typeLabel = meetingTypeLabel(type, lang);
+        const tasks = m.analysis?.tasks?.length ?? 0;
+        const displayTitle = m.title;
+        const snippet = (m.analysis?.summary ?? '').slice(0, 120);
+        const tags = (m.tags ?? []).map((tag) => `<span class="badge badge-type">${escapeHtml(tag)}</span>`).join(' ');
+        return `
+        <a href="${routeFor(lang, `/meeting/${m.id}`)}" class="meeting-card">
+          <h3>${escapeHtml(displayTitle)}</h3>
+          <p class="snippet">${escapeHtml(snippet)}${snippet.length >= 120 ? '…' : ''}</p>
+          <div class="meta-row">
+            <span class="badge badge-type">${escapeHtml(typeLabel)}</span>
+            ${m.project_key ? `<span dir="ltr">${escapeHtml(m.project_key)}</span>` : ''}
+            ${tags}
+            <span>${tasks} ${ui.taskWord}</span>
+            <span>${formatDateLocalized(m.created_at, lang)}</span>
+          </div>
+        </a>`;
+      })
+      .join('');
+  }
+
+  function getFilters() {
+    return {
+      q: searchInput.value,
+      type: (filterType.value || undefined) as MeetingType | undefined,
+      project: filterProject.value || undefined,
+      tag: filterTag.value || undefined,
+      lang,
+    };
+  }
+
+  let searchTimer: ReturnType<typeof setTimeout>;
+  async function loadMeetings() {
+    try {
+      const meetings = await api.listMeetings(getFilters());
+      renderMeetings(meetings);
+    } catch (e) {
+      showError(String(e));
+    }
+  }
+
+  [searchInput, filterType, filterProject, filterTag].forEach((el) => {
+    el.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadMeetings, 300);
+    });
+    el.addEventListener('change', loadMeetings);
+  });
+
+  async function loadSynthetic() {
+    try {
+      const items = await api.listSynthetic(lang);
+      syntheticList.innerHTML = items
+        .map(
+          (item) => `
+        <div class="synthetic-card card" style="margin:0">
+          <strong>${escapeHtml(item.title.replace(/-/g, ' '))}</strong>
+          <p class="muted" style="font-size:0.82rem;margin:0.5rem 0">${item.filename}</p>
+          <button class="btn btn-sm btn-process" data-id="${item.id}">${ui.processSample}</button>
+        </div>`
+        )
+        .join('');
+      syntheticList.querySelectorAll('.btn-process').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = (btn as HTMLButtonElement).dataset.id!;
+          btn.setAttribute('disabled', 'true');
+          setLoading(true);
+          try {
+            const meeting = await api.createFromSynthetic(id);
+            window.location.href = routeFor(lang, `/meeting/${meeting.id}`);
+          } catch (e) {
+            showError(String(e));
+            btn.removeAttribute('disabled');
+            setLoading(false);
+          }
+        });
+      });
+    } catch (e) {
+      showError(String(e));
+    }
+  }
+
+  document.getElementById('file-input')?.addEventListener('change', async (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    errorEl.classList.add('hidden');
+    if (AUDIO_EXT.test(file.name) || file.type.startsWith('audio/')) {
+      await transcribeFile(file);
+      return;
+    }
+    const text = await file.text();
+    (document.getElementById('transcript') as HTMLTextAreaElement).value = text;
+  });
+
+  document.getElementById('upload-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const transcript = (document.getElementById('transcript') as HTMLTextAreaElement).value;
+    const title = (document.getElementById('title') as HTMLInputElement).value;
+    const meetingType = (document.getElementById('meeting-type') as HTMLSelectElement).value as MeetingType;
+    const projectKey = (document.getElementById('project-key') as HTMLInputElement).value;
+    const privacyMode = (document.getElementById('privacy-mode') as HTMLSelectElement).value as PrivacyMode;
+    const tagsRaw = (document.getElementById('tags') as HTMLInputElement).value;
+    const tags = tagsRaw.split(',').map((tag) => tag.trim()).filter(Boolean);
+    if (!transcript.trim()) {
+      showError(ui.enterTranscript);
+      return;
+    }
+    setLoading(true);
+    errorEl.classList.add('hidden');
+    try {
+      const meeting = await api.createMeeting(transcript, {
+        title: title || undefined,
+        meetingType,
+        projectKey,
+        tags,
+        privacyMode,
+        language: lang,
+      });
+      window.location.href = routeFor(lang, `/meeting/${meeting.id}`);
+    } catch (err) {
+      showError(String(err));
+      setLoading(false);
+    }
+  });
+
+  loadHealth();
+  loadSynthetic();
+  loadMeetings();
+</script>
