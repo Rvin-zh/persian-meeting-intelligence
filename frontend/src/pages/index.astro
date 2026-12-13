@@ -1,4 +1,4 @@
 ---
-const lang = Astro.url.searchParams.get('lang') === 'en' ? 'en' : 'fa';
+const lang = Astro.url.searchParams.get('lang') === 'fa' ? 'fa' : 'en';
 return Astro.redirect(`/${lang}`, 302);
 ---
