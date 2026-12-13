@@ -1,8 +1,18 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { MEETING_TYPE_LABELS } from '../../lib/api';
+import {
+  formatDateLocalized,
+  getPrivacyModeLabel,
+  meetingTypeLabel,
+  priorityLabelLocalized,
+  resolveLang,
+  t,
+} from '../../lib/i18n';
 
 export const prerender = false;
+
+const lang = resolveLang(Astro.url, Astro.cookies);
+const ui = t(lang);
 
 const { id } = Astro.params;
 const backendUrl = import.meta.env.PUBLIC_BACKEND_URL ?? 'http://127.0.0.1:8000';
@@ -11,7 +21,7 @@ let meeting: Record<string, unknown> | null = null;
 let loadError: string | null = null;
 
 if (!id) {
-  loadError = 'شناسه جلسه نامعتبر است';
+  loadError = ui.meetingLoadErrorInvalid;
 } else {
   try {
     const res = await fetch(`${backendUrl}/api/meetings/${id}`);
@@ -19,14 +29,16 @@ if (!id) {
       meeting = await res.json();
     } else {
       const err = await res.json().catch(() => ({}));
-      loadError = (err as { detail?: string }).detail ?? 'جلسه یافت نشد';
+      loadError = (err as { detail?: string }).detail ?? ui.meetingNotFound;
     }
   } catch {
-    loadError = 'backend در دسترس نیست — ابتدا ./scripts/run-backend.sh را اجرا کنید';
+    loadError = ui.meetingBackendDown;
   }
 }
 
 const analysis = meeting?.analysis as {
+  title?: string;
+  title_en?: string;
   summary: string;
   key_points: string[];
   decisions: string[];
@@ -44,16 +56,25 @@ const tags = (meeting?.tags as string[]) ?? [];
 const projectKey = (meeting?.project_key as string) ?? '';
 
 const meetingType = (meeting?.meeting_type as string) ?? 'general';
-const typeLabel = MEETING_TYPE_LABELS[meetingType as keyof typeof MEETING_TYPE_LABELS] ?? meetingType;
+const typeLabel = meetingTypeLabel(meetingType, lang);
 const taskCount = analysis?.tasks?.length ?? 0;
 const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : '#';
+const primaryTitle = meeting
+  ? lang === 'en'
+    ? analysis?.title_en || (meeting.title as string)
+    : (meeting.title as string)
+  : ui.brand;
+const secondaryTitle =
+  meeting && lang === 'en' && analysis?.title_en && analysis.title_en !== meeting.title
+    ? (meeting.title as string)
+    : null;
 ---
 
-<Layout title={meeting ? `${meeting.title as string} — دستیار جلسه` : 'جلسه'}>
+<Layout title={meeting ? `${primaryTitle} — ${ui.brand}` : ui.brand} lang={lang}>
   {loadError && (
     <div class="card alert alert-error">
       <p>{loadError}</p>
-      <a href="/" class="btn btn-outline" style="margin-top:1rem;display:inline-flex">بازگشت به خانه</a>
+      <a href="/" class="btn btn-outline" style="margin-top:1rem;display:inline-flex">{ui.backHome}</a>
     </div>
   )}
 
@@ -61,49 +82,52 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
     <div id="meeting-app" data-meeting-id={meeting.id as string}>
       <div class="meeting-header">
         <span class="badge badge-type">{typeLabel}</span>
-        <h1>{meeting.title as string}</h1>
-        <p class="muted">شناسه: <code dir="ltr">{meeting.id as string}</code> · {new Date(meeting.created_at as string).toLocaleString('fa-IR')}</p>
+        <h1>{primaryTitle}</h1>
+        {secondaryTitle && <p class="muted" dir="rtl" style="margin-top:0.2rem;">{secondaryTitle}</p>}
+        <p class="muted">
+          {ui.idLabel} <code dir="ltr">{meeting.id as string}</code> · {formatDateLocalized(meeting.created_at as string, lang)}
+        </p>
         <div class="meeting-actions">
-          <a href={exportUrl} class="btn btn-outline btn-sm" download>دانلود Markdown</a>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-summary">کپی خلاصه</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-delete" style="color:var(--danger)">حذف جلسه</button>
-          <a href="/" class="btn btn-ghost btn-sm">خانه</a>
+          <a href={exportUrl} class="btn btn-outline btn-sm" download>{ui.downloadMd}</a>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-summary">{ui.copySummary}</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-delete" style="color:var(--danger)">{ui.deleteMeeting}</button>
+          <a href="/" class="btn btn-ghost btn-sm">{ui.homeBtn}</a>
         </div>
         {(tags.length > 0 || projectKey) && (
           <div class="meta-row" style="margin-top:0.75rem">
             {projectKey && <span class="badge badge-type" dir="ltr">{projectKey}</span>}
-            {tags.map((t) => <span class="badge badge-type">{t}</span>)}
+            {tags.map((tag) => <span class="badge badge-type">{tag}</span>)}
           </div>
         )}
       </div>
 
       <div class="stat-grid">
-        <div class="stat"><div class="num">{taskCount}</div><div class="lbl">تسک</div></div>
-        <div class="stat"><div class="num">{analysis.key_points?.length ?? 0}</div><div class="lbl">نکته کلیدی</div></div>
-        <div class="stat"><div class="num">{analysis.decisions?.length ?? 0}</div><div class="lbl">تصمیم</div></div>
+        <div class="stat"><div class="num">{taskCount}</div><div class="lbl">{ui.statTasks}</div></div>
+        <div class="stat"><div class="num">{analysis.key_points?.length ?? 0}</div><div class="lbl">{ui.statKeyPoints}</div></div>
+        <div class="stat"><div class="num">{analysis.decisions?.length ?? 0}</div><div class="lbl">{ui.statDecisions}</div></div>
       </div>
 
       <div id="error" class="alert alert-error hidden"></div>
       <div id="success" class="alert alert-success hidden"></div>
 
       <div class="tabs" role="tablist">
-        <button class="tab active" data-tab="summary" type="button">خلاصه</button>
-        <button class="tab" data-tab="tasks" type="button">تسک‌ها ({taskCount})</button>
-        <button class="tab" data-tab="rag" type="button">پرسش</button>
-        <button class="tab" data-tab="facilitation" type="button">راهنمای جلسه</button>
-        <button class="tab" data-tab="governance" type="button">حریم خصوصی و نظارت</button>
+        <button class="tab active" data-tab="summary" type="button">{ui.tabSummary}</button>
+        <button class="tab" data-tab="tasks" type="button">{ui.tabTasks} ({taskCount})</button>
+        <button class="tab" data-tab="rag" type="button">{ui.tabRag}</button>
+        <button class="tab" data-tab="facilitation" type="button">{ui.tabFacilitation}</button>
+        <button class="tab" data-tab="governance" type="button">{ui.tabGovernance}</button>
       </div>
 
       <section id="panel-summary" class="card tab-panel">
-        <h2>خلاصه جلسه</h2>
+        <h2>{ui.summaryHeading}</h2>
         <div class="summary-box" id="summary-text">{analysis.summary}</div>
-        <h2 style="margin-top:1.5rem">نکات کلیدی</h2>
+        <h2 style="margin-top:1.5rem">{ui.keyPointsHeading}</h2>
         <ul class="point-list">
           {analysis.key_points?.length
             ? analysis.key_points.map((p) => <li>{p}</li>)
             : <li class="muted">—</li>}
         </ul>
-        <h2 style="margin-top:1.25rem">تصمیمات</h2>
+        <h2 style="margin-top:1.25rem">{ui.decisionsHeading}</h2>
         <ul class="point-list">
           {analysis.decisions?.length
             ? analysis.decisions.map((d) => <li>{d}</li>)
@@ -111,23 +135,23 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
         </ul>
 
         <div class="meta-edit">
-          <h2>برچسب و پروژه</h2>
-          <label for="edit-tags">برچسب‌ها (با کاما)</label>
-          <input id="edit-tags" type="text" value={tags.join(', ')} />
-          <label for="edit-project">کلید پروژه</label>
+          <h2>{ui.metaHeading}</h2>
+          <label for="edit-tags">{ui.metaTagsLabel}</label>
+          <input id="edit-tags" type="text" value={tags.join(', ')} dir="ltr" />
+          <label for="edit-project">{ui.metaProjectLabel}</label>
           <input id="edit-project" type="text" dir="ltr" value={projectKey} placeholder="KAN" />
-          <button type="button" class="btn btn-outline btn-sm" id="btn-save-meta">ذخیره</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-save-meta">{ui.saveBtn}</button>
         </div>
 
-        <h2 style="margin-top:1.5rem">مشارکت گویندگان</h2>
-        <div id="speaker-stats"><p class="muted">در حال بارگذاری…</p></div>
+        <h2 style="margin-top:1.5rem">{ui.speakersHeading}</h2>
+        <div id="speaker-stats"><p class="muted">{ui.loadingText}</p></div>
       </section>
 
       <section id="panel-tasks" class="card tab-panel hidden">
         <div class="card-header">
           <div>
-            <h2>تسک‌های استخراج‌شده</h2>
-            <p class="muted">تسک‌های انتخاب‌شده به Jira (انگلیسی) ارسال می‌شوند</p>
+            <h2>{ui.extractedTasksHeading}</h2>
+            <p class="muted">{ui.tasksJiraSub}</p>
           </div>
         </div>
         {analysis.tasks?.length ? (
@@ -135,87 +159,93 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
             <table class="task-table">
               <thead>
                 <tr>
-                  <th style="width:2.5rem"><input type="checkbox" id="select-all-tasks" checked title="انتخاب همه" /></th>
-                  <th>عنوان</th>
-                  <th>مسئول</th>
-                  <th>مهلت</th>
-                  <th>اولویت</th>
+                  <th style="width:2.5rem"><input type="checkbox" id="select-all-tasks" checked title={ui.selectAll} /></th>
+                  <th>{ui.colTask}</th>
+                  <th>{ui.colAssignee}</th>
+                  <th>{ui.colDeadline}</th>
+                  <th>{ui.colPriority}</th>
                   <th>Jira</th>
                 </tr>
               </thead>
               <tbody>
-                {analysis.tasks.map((t, i) => (
-                  <tr data-task-index={i}>
-                    <td><input type="checkbox" class="task-cb" data-index={i} checked={!t.jira_key} disabled={!!t.jira_key} /></td>
-                    <td>
-                      <strong>{t.title}</strong>
-                      {t.title_en && <div class="muted" style="font-size:0.8rem;margin-top:0.2rem" dir="ltr">{t.title_en}</div>}
-                    </td>
-                    <td>{t.assignee ?? '—'}</td>
-                    <td>{t.deadline ?? '—'}</td>
-                    <td>
-                      <span class={`badge badge-${t.priority}`}>{t.priority === 'high' ? 'بالا' : t.priority === 'low' ? 'پایین' : 'متوسط'}</span>
-                    </td>
-                    <td>{t.jira_key ? <code dir="ltr">{t.jira_key}</code> : '—'}</td>
-                  </tr>
-                ))}
+                {analysis.tasks.map((item, i) => {
+                  const taskPrimary = lang === 'en' ? (item.title_en || item.title) : item.title;
+                  const taskSecondary = lang === 'en' && item.title_en && item.title_en !== item.title
+                    ? item.title
+                    : (!lang || lang === 'fa') ? item.title_en : null;
+                  return (
+                    <tr data-task-index={i}>
+                      <td><input type="checkbox" class="task-cb" data-index={i} checked={!item.jira_key} disabled={!!item.jira_key} /></td>
+                      <td>
+                        <strong>{taskPrimary}</strong>
+                        {taskSecondary && <div class="muted" style="font-size:0.8rem;margin-top:0.2rem">{taskSecondary}</div>}
+                      </td>
+                      <td>{item.assignee ?? '—'}</td>
+                      <td>{item.deadline ?? '—'}</td>
+                      <td>
+                        <span class={`badge badge-${item.priority}`}>{priorityLabelLocalized(item.priority, lang)}</span>
+                      </td>
+                      <td>{item.jira_key ? <code dir="ltr">{item.jira_key}</code> : '—'}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
             <div class="jira-panel">
               <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                <button class="btn btn-outline btn-sm" id="btn-jira-verify" type="button">بررسی شواهد و PII</button>
-                <button class="btn btn-outline btn-sm" id="btn-jira-queue" type="button">ثبت در صف تأیید انسانی</button>
-                <button class="btn btn-outline btn-sm" id="btn-preview" type="button">پیش‌نمایش Jira</button>
-                <button class="btn btn-sm" id="btn-jira" type="button">ارسال انتخاب‌شده‌ها</button>
+                <button class="btn btn-outline btn-sm" id="btn-jira-verify" type="button">{ui.verifyPiiBtn}</button>
+                <button class="btn btn-outline btn-sm" id="btn-jira-queue" type="button">{ui.queueApprovalBtn}</button>
+                <button class="btn btn-outline btn-sm" id="btn-preview" type="button">{ui.previewJiraBtn}</button>
+                <button class="btn btn-sm" id="btn-jira" type="button">{ui.sendSelectedBtn}</button>
               </div>
               <div id="jira-audit-box" class="hidden" style="margin-top:0.85rem;"></div>
               <pre id="jira-preview" class="ltr hidden"></pre>
             </div>
           </>
         ) : (
-          <p class="muted">تسکی استخراج نشد.</p>
+          <p class="muted">{ui.noTasksExtracted}</p>
         )}
       </section>
 
       <section id="panel-rag" class="card tab-panel hidden">
-        <h2>پرسش از جلسه</h2>
-        <p class="muted">سوال درباره محتوا بپرسید. «سلام» بدون جستجو در transcript پاسخ داده می‌شود.</p>
+        <h2>{ui.ragHeading}</h2>
+        <p class="muted">{ui.ragSub}</p>
         <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin-bottom:0.75rem;">
-          <label for="rag-privacy-mode" class="muted" style="font-size:0.88rem;">حالت حریم خصوصی پیش از ارسال به LLM:</label>
-          <select id="rag-privacy-mode" style="width:auto;min-width:13rem;">
-            <option value="hybrid" selected>ترکیبی + نام مستعار (Hybrid)</option>
-            <option value="rule_based">مبتنی بر قانون (Rule-based)</option>
-            <option value="baseline">بدون پوشش (Baseline)</option>
+          <label for="rag-privacy-mode" class="muted" style="font-size:0.88rem;">{ui.ragPrivacyLabel}</label>
+          <select id="rag-privacy-mode" style="width:auto;min-width:14rem;">
+            <option value="hybrid" selected>{getPrivacyModeLabel('hybrid', lang)}</option>
+            <option value="rule_based">{getPrivacyModeLabel('rule_based', lang)}</option>
+            <option value="baseline">{getPrivacyModeLabel('baseline', lang)}</option>
           </select>
         </div>
         <div class="suggest-chips">
-          <button type="button" class="chip suggest-q">مهم‌ترین تصمیمات چیست؟</button>
-          <button type="button" class="chip suggest-q">deadlineها کی هستند؟</button>
-          <button type="button" class="chip suggest-q">چه کسی مسئول چیست؟</button>
+          <button type="button" class="chip suggest-q">{ui.chip1}</button>
+          <button type="button" class="chip suggest-q">{ui.chip2}</button>
+          <button type="button" class="chip suggest-q">{ui.chip3}</button>
         </div>
         <div id="chat" class="chat-box">
-          <div class="chat-empty">اولین سوال را بپرسید…</div>
+          <div class="chat-empty">{ui.chatEmpty}</div>
         </div>
         <form id="ask-form" class="ask-form">
-          <input id="question" type="text" placeholder="سوال خود را بنویسید…" autocomplete="off" />
-          <button class="btn" type="submit" id="ask-btn">بپرس</button>
+          <input id="question" type="text" placeholder={ui.questionPlaceholder} autocomplete="off" />
+          <button class="btn" type="submit" id="ask-btn">{ui.askBtn}</button>
         </form>
       </section>
 
       <section id="panel-facilitation" class="card tab-panel hidden">
-        <h2>راهنمای برگزارکننده — جلسه بعدی بهتر</h2>
-        <p class="muted">پیشنهادهای عملی بر اساس transcript، خلاصه، تصمیمات و مشارکت گویندگان.</p>
-        <div id="facilitation-loading" class="muted">برای دریافت پیشنهادها این تب را باز کنید…</div>
+        <h2>{ui.facilitationHeading}</h2>
+        <p class="muted">{ui.facilitationSub}</p>
+        <div id="facilitation-loading" class="muted">{ui.facilitationPrompt}</div>
         <div id="facilitation-content" class="hidden">
           <div id="facilitation-score" class="facilitation-score"></div>
           <p id="facilitation-summary" class="summary-box"></p>
-          <h3>چه چیزهایی خوب بود</h3>
+          <h3>{ui.facilitationWell}</h3>
           <ul id="facilitation-well" class="point-list"></ul>
-          <h3>پیشنهاد بهبود</h3>
+          <h3>{ui.facilitationImprove}</h3>
           <ul id="facilitation-improve" class="point-list"></ul>
-          <h3>دستور کار پیشنهادی جلسه بعد</h3>
+          <h3>{ui.facilitationAgenda}</h3>
           <ul id="facilitation-agenda" class="point-list"></ul>
-          <h3>پیشنهاد timebox</h3>
+          <h3>{ui.facilitationTimebox}</h3>
           <div id="facilitation-timebox" class="summary-box"></div>
         </div>
       </section>
@@ -223,19 +253,19 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
       <section id="panel-governance" class="card tab-panel hidden">
         <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
           <div>
-            <h2>حریم خصوصی (PII) و نظارت انسانی (AI Governance)</h2>
-            <p class="muted">تشخیص ترکیبی داده‌های حساس فارسی–انگلیسی، ناشناس‌سازی پیش از LLM و صف تأیید انسانی Jira</p>
+            <h2>{ui.govHeading}</h2>
+            <p class="muted">{ui.govSub}</p>
           </div>
-          <button type="button" class="btn btn-sm" id="btn-run-pii-scan">اسکن و ناشناس‌سازی متن جلسه</button>
+          <button type="button" class="btn btn-sm" id="btn-run-pii-scan">{ui.runPiiScanBtn}</button>
         </div>
         <div id="governance-transcript-raw" class="hidden">{meeting.transcript as string}</div>
         <div id="pii-scan-summary" class="summary-box" style="margin-top:0.75rem;">
-          برای مشاهده جزئیات داده‌های حساس شناسایی‌شده، روی دکمه اسکن کلیک کنید یا تب را باز کنید.
+          {ui.piiScanInitial}
         </div>
         <pre id="pii-protected-preview" class="summary-box hidden" style="margin-top:0.75rem;white-space:pre-wrap;font-size:0.86rem;"></pre>
 
-        <h3 style="margin-top:1.5rem;">صف تأیید انسانی پیش از ثبت Jira</h3>
-        <div id="approvals-list" style="margin-top:0.65rem;"><p class="muted">در حال بارگذاری صف تأیید…</p></div>
+        <h3 style="margin-top:1.5rem;">{ui.approvalQueueHeading}</h3>
+        <div id="approvals-list" style="margin-top:0.65rem;"><p class="muted">{ui.approvalLoading}</p></div>
       </section>
     </div>
   )}
@@ -243,6 +273,10 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
 
 <script>
   import { api } from '../../lib/api';
+  import { getClientLang, t } from '../../lib/i18n';
+
+  const lang = getClientLang();
+  const ui = t(lang);
 
   const app = document.getElementById('meeting-app');
   if (app) {
@@ -267,8 +301,8 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
     }
 
     function switchTab(name: string) {
-      document.querySelectorAll('.tab').forEach((t) => {
-        t.classList.toggle('active', (t as HTMLElement).dataset.tab === name);
+      document.querySelectorAll('.tab').forEach((tab) => {
+        tab.classList.toggle('active', (tab as HTMLElement).dataset.tab === name);
       });
       document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
       document.getElementById(`panel-${name}`)?.classList.remove('hidden');
@@ -289,7 +323,7 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
       const loading = document.getElementById('facilitation-loading');
       const content = document.getElementById('facilitation-content');
       if (!loading || !content) return;
-      loading.textContent = 'در حال تولید راهنمای جلسه با Gemini…';
+      loading.textContent = ui.facilitationLoading;
       loading.classList.remove('hidden');
       content.classList.add('hidden');
       try {
@@ -300,7 +334,7 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
 
         const scoreEl = document.getElementById('facilitation-score');
         if (scoreEl && report.facilitator_score != null) {
-          scoreEl.innerHTML = `<span class="badge badge-type">امتیاز جلسه: ${report.facilitator_score}/۵</span>`;
+          scoreEl.innerHTML = `<span class="badge badge-type">${ui.facilitationScore}: ${report.facilitator_score}/5</span>`;
         }
 
         const setList = (id: string, items: string[]) => {
@@ -328,9 +362,9 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
       const text = document.getElementById('summary-text')?.textContent ?? '';
       try {
         await navigator.clipboard.writeText(text);
-        showSuccess('خلاصه در clipboard کپی شد');
+        showSuccess(ui.summaryCopied);
       } catch {
-        showError('کپی ناموفق بود');
+        showError(ui.copyFailed);
       }
     });
 
@@ -356,19 +390,20 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
           .map((a) => {
             const confPct = Math.round(a.confidence * 100);
             const badgeCls = a.requires_human_approval ? 'badge badge-high' : 'badge badge-low';
-            const badgeText = a.requires_human_approval ? 'نیاز به تأیید انسانی' : 'آماده ارسال خودکار';
+            const badgeText = a.requires_human_approval ? ui.needsApproval : ui.readyAuto;
+            const titleText = lang === 'en' ? (a.title_en || a.title) : a.title;
             const piiTag = a.contains_pii
-              ? `<span class="badge badge-high" style="margin-right:0.35rem;">PII: ${escapeHtml(a.pii_types.join(', '))}</span>`
+              ? `<span class="badge badge-high" style="margin-inline-start:0.35rem;">PII: ${escapeHtml(a.pii_types.join(', '))}</span>`
               : '';
             const reasonsHtml = a.reasons.length
-              ? `<div class="muted" style="font-size:0.82rem;margin-top:0.25rem;">دلایل: ${escapeHtml(a.reasons.join(' · '))}</div>`
+              ? `<div class="muted" style="font-size:0.82rem;margin-top:0.25rem;">${ui.reasonsLabel} ${escapeHtml(a.reasons.join(' · '))}</div>`
               : '';
             return `<div class="summary-box" style="margin-bottom:0.5rem;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-                <strong>${escapeHtml(a.title)}</strong>
-                <div><span class="${badgeCls}">${badgeText}</span>${piiTag}<span class="badge badge-type" style="margin-right:0.35rem;">اطمینان شواهد: ${confPct}%</span></div>
+                <strong>${escapeHtml(titleText)}</strong>
+                <div><span class="${badgeCls}">${badgeText}</span>${piiTag}<span class="badge badge-type" style="margin-inline-start:0.35rem;">${ui.evidenceConfidence}: ${confPct}%</span></div>
               </div>
-              ${a.evidence_excerpt ? `<div class="muted" style="font-size:0.82rem;margin-top:0.35rem;">شاهد: «${escapeHtml(a.evidence_excerpt)}»</div>` : ''}
+              ${a.evidence_excerpt ? `<div class="muted" style="font-size:0.82rem;margin-top:0.35rem;">${ui.evidenceQuote} «${escapeHtml(a.evidence_excerpt)}»</div>` : ''}
               ${reasonsHtml}
             </div>`;
           })
@@ -382,12 +417,12 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
     document.getElementById('btn-jira-queue')?.addEventListener('click', async () => {
       const indices = getSelectedTaskIndices();
       if (!indices.length) {
-        showError('حداقل یک تسک انتخاب کنید');
+        showError(ui.selectOneTask);
         return;
       }
       try {
         const res = await api.requestJiraApproval(meetingId, indices);
-        showSuccess(`${res.queued.length} مورد در صف تأیید انسانی ثبت شد`);
+        showSuccess(`${res.queued.length} ${ui.queuedMsg}`);
         loadApprovals();
       } catch (e) {
         showError(String(e));
@@ -402,13 +437,13 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
       try {
         const res = await api.privacyScan(rawText, 'hybrid');
         const counts = Object.entries(res.report.entity_counts)
-          .map(([k, v]) => `<span class="badge badge-medium" style="margin-left:0.35rem;">${escapeHtml(k)}: ${v}</span>`)
+          .map(([k, v]) => `<span class="badge badge-medium" style="margin-inline-end:0.35rem;">${escapeHtml(k)}: ${v}</span>`)
           .join('');
         summaryEl.innerHTML = `
-          <div><strong>موجودیت‌های حساس شناسایی و ناشناس‌شده:</strong> ${res.report.entities_masked} مورد
-          <span class="badge badge-type" style="margin-right:0.4rem;">حذف خطای کاذب: ${res.report.false_positives_filtered}</span>
-          <span class="badge badge-low" style="margin-right:0.4rem;">زمان: ${res.report.latency_ms} ms</span></div>
-          <div style="margin-top:0.5rem;">${counts || '<span class="muted">داده حساسی یافت نشد.</span>'}</div>
+          <div><strong>${ui.maskedEntitiesCount}</strong> ${res.report.entities_masked} ${ui.itemWord}
+          <span class="badge badge-type" style="margin-inline-start:0.4rem;">${ui.fpFiltered} ${res.report.false_positives_filtered}</span>
+          <span class="badge badge-low" style="margin-inline-start:0.4rem;">${ui.latencyLabel} ${res.report.latency_ms} ms</span></div>
+          <div style="margin-top:0.5rem;">${counts || `<span class="muted">${ui.noPiiFound}</span>`}</div>
         `;
         previewEl.textContent = res.protected_text;
         previewEl.classList.remove('hidden');
@@ -423,7 +458,7 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
       try {
         const items = await api.listApprovals({ meeting_id: meetingId });
         if (!items.length) {
-          listEl.innerHTML = '<p class="muted">هنوز درخواستی در صف تأیید ثبت نشده است.</p>';
+          listEl.innerHTML = `<p class="muted">${ui.noApprovals}</p>`;
           return;
         }
         listEl.innerHTML = items
@@ -435,20 +470,24 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
                   ? 'badge badge-high'
                   : 'badge badge-medium';
             const stLabel =
-              item.status === 'approved' ? 'تأیید شده' : item.status === 'rejected' ? 'رد شده' : 'در انتظار بررسی';
+              item.status === 'approved'
+                ? ui.statusApproved
+                : item.status === 'rejected'
+                  ? ui.statusRejected
+                  : ui.statusPending;
             const actions =
               item.status === 'pending'
                 ? `<div style="display:flex;gap:0.4rem;margin-top:0.5rem;">
-                     <button type="button" class="btn btn-sm btn-approve-item" data-id="${escapeHtml(item.id)}">تأیید انسانی</button>
-                     <button type="button" class="btn btn-outline btn-sm btn-reject-item" data-id="${escapeHtml(item.id)}" style="color:var(--danger)">رد کردن</button>
+                     <button type="button" class="btn btn-sm btn-approve-item" data-id="${escapeHtml(item.id)}">${ui.approveBtn}</button>
+                     <button type="button" class="btn btn-outline btn-sm btn-reject-item" data-id="${escapeHtml(item.id)}" style="color:var(--danger)">${ui.rejectBtn}</button>
                    </div>`
-                : `<div class="muted" style="font-size:0.8rem;margin-top:0.35rem;">بررسی‌شده توسط ${escapeHtml(item.reviewer || '—')}${item.jira_key ? ` · ${escapeHtml(item.jira_key)}` : ''}</div>`;
+                : `<div class="muted" style="font-size:0.8rem;margin-top:0.35rem;">${ui.reviewedBy} ${escapeHtml(item.reviewer || '—')}${item.jira_key ? ` · ${escapeHtml(item.jira_key)}` : ''}</div>`;
             return `<div class="summary-box" style="margin-bottom:0.6rem;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
                 <strong dir="ltr">${escapeHtml(item.summary)}</strong>
                 <span class="${stCls}">${stLabel}</span>
               </div>
-              <div class="muted" style="font-size:0.82rem;margin-top:0.3rem;">اطمینان: ${Math.round(item.confidence * 100)}% · دلایل: ${escapeHtml((item.reasons || []).join(' · ') || '—')}</div>
+              <div class="muted" style="font-size:0.82rem;margin-top:0.3rem;">${ui.confidenceLabel} ${Math.round(item.confidence * 100)}% · ${ui.reasonsLabel} ${escapeHtml((item.reasons || []).join(' · ') || '—')}</div>
               ${actions}
             </div>`;
           })
@@ -462,7 +501,7 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
                 reviewer: 'arvin',
                 dispatch_to_jira: false,
               });
-              showSuccess('درخواست با نظارت انسانی تأیید شد');
+              showSuccess(ui.approvedToast);
               loadApprovals();
             } catch (e) {
               showError(String(e));
@@ -478,7 +517,7 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
                 reviewer: 'arvin',
                 dispatch_to_jira: false,
               });
-              showSuccess('درخواست رد شد');
+              showSuccess(ui.rejectedToast);
               loadApprovals();
             } catch (e) {
               showError(String(e));
@@ -519,14 +558,14 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
     document.getElementById('btn-jira')?.addEventListener('click', async () => {
       const indices = getSelectedTaskIndices();
       if (!indices.length) {
-        showError('حداقل یک تسک انتخاب کنید');
+        showError(ui.selectOneTask);
         return;
       }
       const btn = document.getElementById('btn-jira') as HTMLButtonElement;
       btn.disabled = true;
       try {
         const result = await api.jiraCreate(meetingId, indices);
-        showSuccess(`ایجاد شد: ${result.created.map((c) => c.key).join(' · ')}`);
+        showSuccess(`${ui.createdMsg} ${result.created.map((c) => c.key).join(' · ')}`);
         setTimeout(() => location.reload(), 1500);
       } catch (e) {
         showError(String(e));
@@ -538,10 +577,10 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
     document.getElementById('btn-save-meta')?.addEventListener('click', async () => {
       const tagsRaw = (document.getElementById('edit-tags') as HTMLInputElement).value;
       const project_key = (document.getElementById('edit-project') as HTMLInputElement).value;
-      const tags = tagsRaw.split(',').map((t) => t.trim()).filter(Boolean);
+      const tags = tagsRaw.split(',').map((tag) => tag.trim()).filter(Boolean);
       try {
         await api.updateMeeting(meetingId, { tags, project_key });
-        showSuccess('ذخیره شد');
+        showSuccess(ui.savedMsg);
         setTimeout(() => location.reload(), 800);
       } catch (e) {
         showError(String(e));
@@ -549,7 +588,7 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
     });
 
     document.getElementById('btn-delete')?.addEventListener('click', async () => {
-      if (!confirm('این جلسه حذف شود؟')) return;
+      if (!confirm(ui.confirmDelete)) return;
       try {
         await api.deleteMeeting(meetingId);
         window.location.href = '/';
@@ -573,7 +612,7 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
           <div class="speaker-bar">
             <span style="min-width:4rem">${escapeHtml(s.speaker)}</span>
             <div class="bar"><div class="fill" style="width:${s.percent}%"></div></div>
-            <span class="muted">${s.percent}% · ${s.turns} نوبت</span>
+            <span class="muted">${s.percent}% · ${s.turns} ${ui.turnsWord}</span>
           </div>`
           )
           .join('');
@@ -606,11 +645,11 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
         if (ans.confidence != null || ans.privacy_report) {
           const confBadge =
             ans.confidence != null
-              ? `<span class="badge ${ans.abstained ? 'badge-high' : 'badge-type'}">اطمینان شواهد: ${Math.round(ans.confidence * 100)}%${ans.abstained ? ' (هشدار)' : ''}</span>`
+              ? `<span class="badge ${ans.abstained ? 'badge-high' : 'badge-type'}">${ui.evidenceConfidence}: ${Math.round(ans.confidence * 100)}%${ans.abstained ? ` ${ui.cautionTag}` : ''}</span>`
               : '';
           const privBadge =
             ans.privacy_report && ans.privacy_report.entities_masked > 0
-              ? `<span class="badge badge-medium" style="margin-right:0.35rem;">پوشش ${ans.privacy_report.entities_masked} PII (${escapeHtml(ans.privacy_report.mode)})</span>`
+              ? `<span class="badge badge-medium" style="margin-inline-start:0.35rem;">${ui.piiMaskedTag} ${ans.privacy_report.entities_masked} PII (${escapeHtml(ans.privacy_report.mode)})</span>`
               : '';
           metaBadges = `<div style="margin-top:0.45rem;">${confBadge}${privBadge}</div>`;
         }
@@ -624,7 +663,7 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
                 : `<span class="cite-item"><strong>${escapeHtml(s.speaker)}</strong></span>`;
             })
             .join('');
-          footnotes = `<div class="cite-footnotes">منابع: ${cites}</div>`;
+          footnotes = `<div class="cite-footnotes">${ui.sourcesLabel} ${cites}</div>`;
         }
         appendChat('assistant', `<p>${escapeHtml(ans.answer)}</p>${metaBadges}${footnotes}`);
       } catch (err) {

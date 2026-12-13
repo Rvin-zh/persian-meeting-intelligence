@@ -1,10 +1,14 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { resolveLang, t } from '../lib/i18n';
+
+const lang = resolveLang(Astro.url, Astro.cookies);
+const ui = t(lang);
 ---
-<Layout title="تسک‌ها — دستیار جلسه">
+<Layout title={ui.tasksPageTitle} lang={lang}>
   <section class="hero" style="padding-top:1rem">
-    <h1>داشبورد تسک‌ها</h1>
-    <p>همه action itemها از تمام جلسات — یک نگاه کلی</p>
+    <h1>{ui.tasksHeading}</h1>
+    <p>{ui.tasksSub}</p>
   </section>
 
   <div id="error" class="alert alert-error hidden"></div>
@@ -12,12 +16,12 @@ import Layout from '../layouts/Layout.astro';
   <section class="card">
     <div class="card-header">
       <div>
-        <h2>لیست تسک‌ها</h2>
-        <p class="muted" id="task-count">در حال بارگذاری…</p>
+        <h2>{ui.tasksListHeading}</h2>
+        <p class="muted" id="task-count">{ui.loadingText}</p>
       </div>
       <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.9rem;cursor:pointer">
         <input type="checkbox" id="open-only" />
-        فقط باز (بدون Jira)
+        {ui.openOnly}
       </label>
     </div>
     <div id="tasks-table-wrap"></div>
@@ -25,9 +29,12 @@ import Layout from '../layouts/Layout.astro';
 </Layout>
 
 <script>
-  import { api, formatDate, priorityLabel, escapeHtml } from '../lib/api';
-  import { MEETING_TYPE_LABELS } from '../lib/api';
+  import { api, escapeHtml } from '../lib/api';
   import type { MeetingType } from '../lib/api';
+  import { getClientLang, meetingTypeLabel, priorityLabelLocalized, t } from '../lib/i18n';
+
+  const lang = getClientLang();
+  const ui = t(lang);
 
   const errorEl = document.getElementById('error')!;
   const wrap = document.getElementById('tasks-table-wrap')!;
@@ -42,39 +49,40 @@ import Layout from '../layouts/Layout.astro';
   async function loadTasks() {
     try {
       const items = await api.listTasks(openOnlyEl.checked);
-      countEl.textContent = `${items.length} تسک`;
+      countEl.textContent = `${items.length} ${ui.taskWord}`;
       if (!items.length) {
-        wrap.innerHTML = '<p class="muted">تسکی یافت نشد. ابتدا یک جلسه تحلیل کنید.</p>';
+        wrap.innerHTML = `<p class="muted">${ui.tasksEmpty}</p>`;
         return;
       }
       wrap.innerHTML = `
         <table class="task-table">
           <thead>
             <tr>
-              <th>تسک</th>
-              <th>جلسه</th>
-              <th>مسئول</th>
-              <th>مهلت</th>
-              <th>اولویت</th>
+              <th>${ui.colTask}</th>
+              <th>${ui.colMeeting}</th>
+              <th>${ui.colAssignee}</th>
+              <th>${ui.colDeadline}</th>
+              <th>${ui.colPriority}</th>
               <th>Jira</th>
             </tr>
           </thead>
           <tbody>
             ${items
-              .map((t) => {
-                const type = MEETING_TYPE_LABELS[(t.meeting_type ?? 'general') as MeetingType];
-                const jiraCell = t.jira_key
-                  ? `<code dir="ltr">${escapeHtml(t.jira_key)}</code>`
+              .map((item) => {
+                const mType = meetingTypeLabel((item.meeting_type ?? 'general') as MeetingType, lang);
+                const taskTitle = lang === 'en' ? (item.title_en || item.title) : item.title;
+                const jiraCell = item.jira_key
+                  ? `<code dir="ltr">${escapeHtml(item.jira_key)}</code>`
                   : '<span class="muted">—</span>';
                 return `<tr>
-                  <td><strong>${escapeHtml(t.title)}</strong></td>
+                  <td><strong>${escapeHtml(taskTitle)}</strong></td>
                   <td>
-                    <a href="/meeting/${t.meeting_id}">${escapeHtml(t.meeting_title)}</a>
-                    <div class="muted" style="font-size:0.78rem">${type}${t.project_key ? ' · ' + escapeHtml(t.project_key) : ''}</div>
+                    <a href="/meeting/${item.meeting_id}">${escapeHtml(item.meeting_title)}</a>
+                    <div class="muted" style="font-size:0.78rem">${escapeHtml(mType)}${item.project_key ? ' · ' + escapeHtml(item.project_key) : ''}</div>
                   </td>
-                  <td>${escapeHtml(t.assignee ?? '—')}</td>
-                  <td>${escapeHtml(t.deadline ?? '—')}</td>
-                  <td><span class="badge badge-${t.priority}">${priorityLabel(t.priority)}</span></td>
+                  <td>${escapeHtml(item.assignee ?? '—')}</td>
+                  <td>${escapeHtml(item.deadline ?? '—')}</td>
+                  <td><span class="badge badge-${item.priority}">${escapeHtml(priorityLabelLocalized(item.priority, lang))}</span></td>
                   <td>${jiraCell}</td>
                 </tr>`;
               })

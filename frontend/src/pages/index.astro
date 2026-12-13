@@ -1,10 +1,14 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { resolveLang, t } from '../lib/i18n';
+
+const lang = resolveLang(Astro.url, Astro.cookies);
+const ui = t(lang);
 ---
-<Layout title="خانه — دستیار جلسه">
+<Layout title={ui.homeTitle} lang={lang}>
   <section class="hero">
-    <h1>دستیار جلسه سازمانی</h1>
-    <p>transcript فارسی یا فایل/ضبط صوتی را به خلاصه، تسک، پرسش هوشمند و issue در Jira تبدیل کنید.</p>
+    <h1>{ui.heroTitle}</h1>
+    <p>{ui.heroDesc}</p>
     <div id="status-pills" class="status-pills"></div>
   </section>
 
@@ -13,70 +17,79 @@ import Layout from '../layouts/Layout.astro';
   <section class="card">
     <div class="card-header">
       <div>
-        <h2>جلسات اخیر</h2>
-        <p class="muted">جستجو در عنوان و خلاصه</p>
+        <h2>{ui.recentMeetings}</h2>
+        <p class="muted">{ui.searchPlaceholder}</p>
       </div>
     </div>
     <div class="search-bar">
       <span class="search-icon" aria-hidden="true">⌕</span>
-      <input type="search" id="search-input" placeholder="جستجو…" autocomplete="off" />
+      <input type="search" id="search-input" placeholder={ui.searchPlaceholder} autocomplete="off" />
     </div>
     <div class="filter-row">
       <select id="filter-type">
-        <option value="">همه انواع</option>
-        <option value="general">عمومی</option>
-        <option value="standup">استنداپ</option>
-        <option value="planning">برنامه‌ریزی</option>
-        <option value="review">مرور</option>
+        <option value="">{ui.allTypes}</option>
+        <option value="general">{lang === 'en' ? 'General' : 'عمومی'}</option>
+        <option value="standup">{lang === 'en' ? 'Standup' : 'استنداپ'}</option>
+        <option value="planning">{lang === 'en' ? 'Planning' : 'برنامه‌ریزی'}</option>
+        <option value="review">{lang === 'en' ? 'Review' : 'مرور'}</option>
       </select>
-      <input type="text" id="filter-project" placeholder="پروژه (مثلاً KAN)" dir="ltr" />
-      <input type="text" id="filter-tag" placeholder="برچسب" />
+      <input type="text" id="filter-project" placeholder={ui.projectFilter} dir="ltr" />
+      <input type="text" id="filter-tag" placeholder={ui.tagFilter} />
     </div>
     <div id="meetings-list" class="meeting-grid"></div>
   </section>
 
   <section class="card">
-    <h2>جلسات نمونه</h2>
-    <p class="muted">برای دمو سریع — یک کلیک تا تحلیل کامل</p>
+    <h2>{ui.sampleMeetings}</h2>
+    <p class="muted">{ui.sampleSubtitle}</p>
     <div id="synthetic-list" class="meeting-grid cols-3"></div>
   </section>
 
   <section class="card">
-    <h2>transcript جدید</h2>
-    <p class="muted">متن، فایل متنی، یا صوت — فرمت متن: <code dir="ltr">[۱۴:۰۲] نام: متن</code></p>
+    <h2>{ui.newTranscript}</h2>
+    <p class="muted">{ui.newTranscriptHint} <code dir="ltr">[09:00] Speaker: text</code></p>
     <form id="upload-form">
       <div class="grid-2" style="margin-bottom: 0.75rem;">
         <div>
-          <label for="title">عنوان (اختیاری)</label>
-          <input id="title" name="title" type="text" placeholder="مثلاً استنداپ دوشنبه" />
+          <label for="title">{ui.titleOpt}</label>
+          <input id="title" name="title" type="text" placeholder={ui.titlePlaceholder} />
         </div>
         <div>
-          <label for="meeting-type">نوع جلسه</label>
+          <label for="meeting-type">{ui.meetingType}</label>
           <select id="meeting-type" name="meeting_type">
-            <option value="general">عمومی</option>
-            <option value="standup">استنداپ</option>
-            <option value="planning">برنامه‌ریزی</option>
-            <option value="review">مرور</option>
+            <option value="general">{lang === 'en' ? 'General' : 'عمومی'}</option>
+            <option value="standup">{lang === 'en' ? 'Standup' : 'استنداپ'}</option>
+            <option value="planning">{lang === 'en' ? 'Planning' : 'برنامه‌ریزی'}</option>
+            <option value="review">{lang === 'en' ? 'Review' : 'مرور'}</option>
           </select>
+        </div>
         <div>
-          <label for="project-key">پروژه (اختیاری)</label>
+          <label for="project-key">{ui.projectOpt}</label>
           <input id="project-key" name="project_key" type="text" placeholder="KAN" dir="ltr" />
         </div>
+        <div>
+          <label for="privacy-mode">{ui.privacyModeIngest}</label>
+          <select id="privacy-mode" name="privacy_mode">
+            <option value="hybrid" selected>{lang === 'en' ? 'Hybrid + Pseudonymisation' : 'ترکیبی + نام مستعار (Hybrid)'}</option>
+            <option value="rule_based">{lang === 'en' ? 'Rule-based Masking' : 'مبتنی بر قانون (Rule-based)'}</option>
+            <option value="baseline">{lang === 'en' ? 'Baseline (No Masking)' : 'بدون پوشش (Baseline)'}</option>
+          </select>
+        </div>
       </div>
-      <label for="tags">برچسب‌ها (با کاما)</label>
-      <input id="tags" name="tags" type="text" placeholder="sprint-1, backend" style="margin-bottom:0.75rem" />
-      <label for="transcript">متن جلسه</label>
-      <textarea id="transcript" name="transcript" placeholder="[۰۹:۰۰] علی: صبح بخیر…"></textarea>
+      <label for="tags">{ui.tagsComma}</label>
+      <input id="tags" name="tags" type="text" placeholder="sprint-1, backend" dir="ltr" style="margin-bottom:0.75rem" />
+      <label for="transcript">{ui.transcriptLabel}</label>
+      <textarea id="transcript" name="transcript" placeholder={ui.transcriptPlaceholder}></textarea>
       <label class="file-drop" for="file-input">
         <input type="file" id="file-input" accept=".txt,.vtt,.srt,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm,audio/*" />
-        📎 فایل متن (.txt) یا صوت (.mp3, .wav, .webm, …)
+        {ui.fileDrop}
       </label>
       <div class="voice-row">
-        <button type="button" class="btn btn-outline btn-sm" id="record-btn">🎙 ضبط صوت</button>
+        <button type="button" class="btn btn-outline btn-sm" id="record-btn">{ui.recordBtn}</button>
         <span id="record-status" class="muted" style="font-size:0.88rem"></span>
       </div>
       <button class="btn" type="submit" id="submit-btn" style="margin-top: 1rem; width: 100%;">
-        تحلیل جلسه با Gemini
+        {ui.analyzeSubmit}
       </button>
     </form>
   </section>
@@ -85,14 +98,18 @@ import Layout from '../layouts/Layout.astro';
 <div id="loading" class="loading-overlay hidden" aria-live="polite">
   <div class="loading-box">
     <div class="spinner"></div>
-    <p id="loading-message">در حال تحلیل جلسه…</p>
-    <p class="muted" style="font-size:0.85rem;margin-top:0.5rem">چند ثانیه تا یک دقیقه</p>
+    <p id="loading-message">{ui.loadingAnalyze}</p>
+    <p class="muted" style="font-size:0.85rem;margin-top:0.5rem">{ui.loadingHint}</p>
   </div>
 </div>
 
 <script>
-  import { api, formatDate, MEETING_TYPE_LABELS, escapeHtml } from '../lib/api';
-  import type { MeetingType } from '../lib/api';
+  import { api, escapeHtml } from '../lib/api';
+  import type { MeetingType, PrivacyMode } from '../lib/api';
+  import { formatDateLocalized, getClientLang, meetingTypeLabel, t } from '../lib/i18n';
+
+  const lang = getClientLang();
+  const ui = t(lang);
 
   const errorEl = document.getElementById('error')!;
   const loadingEl = document.getElementById('loading')!;
@@ -117,7 +134,7 @@ import Layout from '../layouts/Layout.astro';
     errorEl.classList.remove('hidden');
   }
 
-  function setLoading(on: boolean, message = 'در حال تحلیل جلسه…') {
+  function setLoading(on: boolean, message = ui.loadingAnalyze) {
     loadingEl.classList.toggle('hidden', !on);
     loadingMessage.textContent = message;
     (document.getElementById('submit-btn') as HTMLButtonElement).disabled = on;
@@ -125,12 +142,12 @@ import Layout from '../layouts/Layout.astro';
   }
 
   async function transcribeFile(file: File) {
-    setLoading(true, 'در حال تبدیل صوت به متن با Gemini…');
+    setLoading(true, ui.loadingTranscribe);
     errorEl.classList.add('hidden');
     try {
       const result = await api.transcribeAudio(file, file.name);
       (document.getElementById('transcript') as HTMLTextAreaElement).value = result.transcript;
-      recordStatus.textContent = 'رونویسی انجام شد — متن را بررسی کنید و تحلیل را بزنید.';
+      recordStatus.textContent = ui.transcribeDone;
     } catch (e) {
       showError(String(e));
     } finally {
@@ -157,21 +174,21 @@ import Layout from '../layouts/Layout.astro';
         if (ev.data.size > 0) recordChunks.push(ev.data);
       };
       mediaRecorder.onstop = async () => {
-        recordBtn.textContent = '🎙 ضبط صوت';
+        recordBtn.textContent = ui.recordBtn;
         recordStatus.textContent = '';
         stopRecordStream();
         const blob = new Blob(recordChunks, { type: mediaRecorder?.mimeType || 'audio/webm' });
         if (!blob.size) {
-          showError('ضبط خالی بود — دوباره تلاش کنید.');
+          showError(ui.emptyRecording);
           return;
         }
         await transcribeFile(new File([blob], 'recording.webm', { type: blob.type }));
       };
       mediaRecorder.start();
-      recordBtn.textContent = '⏹ توقف ضبط';
-      recordStatus.textContent = 'در حال ضبط…';
+      recordBtn.textContent = ui.stopRecordBtn;
+      recordStatus.textContent = ui.recordingStatus;
     } catch {
-      showError('دسترسی به میکروفون ممکن نیست — از آپلود فایل صوتی استفاده کنید.');
+      showError(ui.micDenied);
       stopRecordStream();
     }
   });
@@ -185,32 +202,33 @@ import Layout from '../layouts/Layout.astro';
         <span class="pill ${h.jira_configured ? 'ok' : 'warn'}">${h.jira_configured ? '✓ Jira' : '⚠ Jira'}</span>
         <span class="pill ok">✓ SQLite</span>`;
     } catch {
-      pills.innerHTML = '<span class="pill err">⚠ Backend آفلاین</span>';
+      pills.innerHTML = `<span class="pill err">${ui.backendOffline}</span>`;
     }
   }
 
   function renderMeetings(meetings: Awaited<ReturnType<typeof api.listMeetings>>) {
     if (!meetings.length) {
-      meetingsList.innerHTML = '<p class="muted" style="grid-column:1/-1">جلسه‌ای یافت نشد.</p>';
+      meetingsList.innerHTML = `<p class="muted" style="grid-column:1/-1">${ui.noMeetings}</p>`;
       return;
     }
     meetingsList.innerHTML = meetings
       .map((m) => {
         const type = (m.meeting_type ?? 'general') as MeetingType;
-        const typeLabel = MEETING_TYPE_LABELS[type] ?? type;
+        const typeLabel = meetingTypeLabel(type, lang);
         const tasks = m.analysis?.tasks?.length ?? 0;
+        const displayTitle = lang === 'en' ? (m.analysis?.title_en || m.title) : m.title;
         const snippet = (m.analysis?.summary ?? '').slice(0, 120);
-        const tags = (m.tags ?? []).map((t) => `<span class="badge badge-type">${escapeHtml(t)}</span>`).join(' ');
+        const tags = (m.tags ?? []).map((tag) => `<span class="badge badge-type">${escapeHtml(tag)}</span>`).join(' ');
         return `
         <a href="/meeting/${m.id}" class="meeting-card">
-          <h3>${escapeHtml(m.title)}</h3>
+          <h3>${escapeHtml(displayTitle)}</h3>
           <p class="snippet">${escapeHtml(snippet)}${snippet.length >= 120 ? '…' : ''}</p>
           <div class="meta-row">
-            <span class="badge badge-type">${typeLabel}</span>
+            <span class="badge badge-type">${escapeHtml(typeLabel)}</span>
             ${m.project_key ? `<span dir="ltr">${escapeHtml(m.project_key)}</span>` : ''}
             ${tags}
-            <span>${tasks} تسک</span>
-            <span>${formatDate(m.created_at)}</span>
+            <span>${tasks} ${ui.taskWord}</span>
+            <span>${formatDateLocalized(m.created_at, lang)}</span>
           </div>
         </a>`;
       })
@@ -253,7 +271,7 @@ import Layout from '../layouts/Layout.astro';
         <div class="synthetic-card card" style="margin:0">
           <strong>${escapeHtml(item.title.replace(/-/g, ' '))}</strong>
           <p class="muted" style="font-size:0.82rem;margin:0.5rem 0">${item.filename}</p>
-          <button class="btn btn-sm btn-process" data-id="${item.id}">پردازش نمونه</button>
+          <button class="btn btn-sm btn-process" data-id="${item.id}">${ui.processSample}</button>
         </div>`
         )
         .join('');
@@ -295,10 +313,11 @@ import Layout from '../layouts/Layout.astro';
     const title = (document.getElementById('title') as HTMLInputElement).value;
     const meetingType = (document.getElementById('meeting-type') as HTMLSelectElement).value as MeetingType;
     const projectKey = (document.getElementById('project-key') as HTMLInputElement).value;
+    const privacyMode = (document.getElementById('privacy-mode') as HTMLSelectElement).value as PrivacyMode;
     const tagsRaw = (document.getElementById('tags') as HTMLInputElement).value;
-    const tags = tagsRaw.split(',').map((t) => t.trim()).filter(Boolean);
+    const tags = tagsRaw.split(',').map((tag) => tag.trim()).filter(Boolean);
     if (!transcript.trim()) {
-      showError('لطفاً متن جلسه را وارد کنید.');
+      showError(ui.enterTranscript);
       return;
     }
     setLoading(true);
@@ -309,6 +328,7 @@ import Layout from '../layouts/Layout.astro';
         meetingType,
         projectKey,
         tags,
+        privacyMode,
       });
       window.location.href = `/meeting/${meeting.id}`;
     } catch (err) {
