@@ -151,7 +151,7 @@ const ui = t(lang);
     setLoading(true, ui.loadingTranscribe);
     errorEl.classList.add('hidden');
     try {
-      const result = await api.transcribeAudio(file, file.name);
+      const result = await api.transcribeAudio(file, file.name, lang);
       (document.getElementById('transcript') as HTMLTextAreaElement).value = result.transcript;
       recordStatus.textContent = ui.transcribeDone;
     } catch (e) {

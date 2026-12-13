@@ -255,13 +255,16 @@ export const api = {
         language: opts?.language ?? 'fa',
       }),
     }),
-  transcribeAudio: async (file: Blob, filename = 'recording.webm') => {
+  transcribeAudio: async (file: Blob, filename = 'recording.webm', lang: 'fa' | 'en' = 'fa') => {
     const form = new FormData();
     form.append('file', file, filename);
-    const res = await fetch(`${API_BASE}/api/transcribe`, { method: 'POST', body: form });
+    const res = await fetch(`${API_BASE}/api/transcribe${buildQuery({ lang })}`, {
+      method: 'POST',
+      body: form,
+    });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ detail: res.statusText }));
-      throw new Error(err.detail ?? 'خطای رونویسی');
+      throw new Error(err.detail ?? (lang === 'en' ? 'Transcription error' : 'خطای رونویسی'));
     }
     return res.json() as Promise<TranscribeResponse>;
   },

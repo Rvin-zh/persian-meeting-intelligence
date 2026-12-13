@@ -1,0 +1,838 @@
+{
+  "dataset_version": "2.0.0",
+  "description": "Parallel Persian-English text and voice/ASR meeting benchmark (10 meetings: 5 FA + 5 EN, 60 queries) for bilingual privacy-utility, RAGAS, and DeepEval comparison.",
+  "known_accounts": {
+    "Reza Karimi": "acc-reza",
+    "Sara Alavi": "acc-sara",
+    "Amir Hosseini": "acc-amir",
+    "Alice Bennett": "acc-alice",
+    "David Chen": "acc-david",
+    "Sophia Patel": "acc-sophia",
+    "Marcus Vance": "acc-marcus",
+    "Elena Rostova": "acc-elena"
+  },
+  "meetings": [
+    {
+      "id": "bilingual-fa-01-standup",
+      "language": "fa",
+      "scenario": "01-standup",
+      "title": "استنداپ انتشار Auth و پیگیری خطای 401",
+      "audio_file": "data/synthetic/audio/fa-01-standup.mp3",
+      "transcript": "[۰۹:۰۰] مهندس علی رضایی: صبح بخیر تیم. بررسی باگ ۴۰۱ روی سرویس refresh token در تسک KAN-104 اولویت اول است و latency فعلی روی staging حدود 280ms است.\n[۰۹:۰۱] خانم سارا محمدی: من regression تست را اجرا کردم. برای هماهنگی تست enterprise با شماره ۰۹۱۲۳۴۵۶۷۸۹ یا ایمیل sara.mohammadi@example.ir در دسترس هستم.\n[۰۹:۰۲] Reza Karimi: لطفاً کد ملی تایید هویت تست 0084575948 و build id غیرحساس 1111111111 را با هم قاطی نکنید.\n[۰۹:۰۳] مهندس علی رضایی: تصمیم گرفتیم release پنجشنبه فقط در صورت سبز شدن تمام smoke testها تا ساعت ۱۷ انجام شود.\n[۰۹:۰۴] خانم سارا محمدی: همچنین آدرس دفتر تست در خیابان ولیعصر، کوچه بهار، پلاک ۱۲ ثبت شده است.\n[۰۹:۰۵] Reza Karimi: اکشن آیتم من اضافه کردن dashboard مانیتورینگ برای خطای ۴۰۱ و KAN-104 تا فردا با اولویت high است.",
+      "asr_transcript": "[09:00] گوینده ۱: صبح بخیر تیم بررسی باگ ۴۰۱ روی سرویس ریفرش توکن در تسک KAN-104 اولویت اوله و لیتنسی فعلی روی استیجینگ حدود 280ms هست\n[09:01] خانم سارا محمدی: من رگرشن تست رو اجرا کردم برای هماهنگی تست اینترپرایز با شماره ۰۹۱۲۳۴۵۶۷۸۹ یا ایمیل sara.mohammadi@example.ir در دسترس هستم\n[09:02] Reza Karimi: لطفا کد ملی تایید هویت تست 0084575948 و بیلد آیدی غیرحساس 1111111111 رو با هم قاطی نکنید\n[09:03] مهندس علی رضایی: تصمیم گرفتیم ریلیز پنجشنبه فقط در صورت سبز شدن تمام اسموک تست ها تا ساعت ۱۷ انجام بشه\n[09:04] گوینده ۲: همچنین آدرس دفتر تست در خیابان ولیعصر کوچه بهار پلاک ۱۲ ثبت شده است\n[09:05] Reza Karimi: اکشن آیتم من اضافه کردن dashboard مانیتورینگ برای خطای ۴۰۱ و KAN-104 تا فردا با اولویت high هست",
+      "gold_pii": [
+        {"entity_type": "PERSON", "text": "مهندس علی رضایی"},
+        {"entity_type": "PERSON", "text": "خانم سارا محمدی"},
+        {"entity_type": "PHONE", "text": "۰۹۱۲۳۴۵۶۷۸۹"},
+        {"entity_type": "EMAIL", "text": "sara.mohammadi@example.ir"},
+        {"entity_type": "PERSON", "text": "Reza Karimi"},
+        {"entity_type": "NATIONAL_ID", "text": "0084575948"},
+        {"entity_type": "ADDRESS", "text": "خیابان ولیعصر، کوچه بهار، پلاک ۱۲"}
+      ],
+      "false_positive_traps": ["KAN-104", "280ms", "401", "1111111111"],
+      "expected_decisions": [
+        "release پنجشنبه فقط در صورت سبز شدن تمام smoke testها تا ساعت ۱۷ انجام شود"
+      ],
+      "expected_tasks": [
+        {
+          "title": "اضافه کردن dashboard مانیتورینگ برای خطای ۴۰۱ و KAN-104",
+          "assignee": "Reza Karimi",
+          "priority": "high",
+          "required_terms": ["dashboard", "401", "kan-104"]
+        },
+        {
+          "title": "بررسی باگ ۴۰۱ روی سرویس refresh token در تسک KAN-104",
+          "assignee": "مهندس علی رضایی",
+          "priority": "high",
+          "required_terms": ["kan-104"]
+        }
+      ],
+      "queries": [
+        {
+          "id": "fa_01_q1",
+          "question": "باگ ۴۰۱ مربوط به کدام سرویس و کدام تسک Jira است؟",
+          "relevant_turns": [0],
+          "reference_answer": "باگ ۴۰۱ مربوط به سرویس refresh token در تسک KAN-104 است و latency روی staging حدود 280ms است.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_01_q2",
+          "question": "شماره ۰۹۱۲۳۴۵۶۷۸۹ و ایمیل sara.mohammadi@example.ir برای چه هماهنگی ثبت شد؟",
+          "relevant_turns": [1],
+          "reference_answer": "این اطلاعات تماس برای هماهنگی تست enterprise ثبت شده است.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_01_q3",
+          "question": "تصمیم نهایی تیم درباره release پنجشنبه چیست؟",
+          "relevant_turns": [3],
+          "reference_answer": "تصمیم گرفته شد release پنجشنبه فقط در صورت سبز شدن تمام smoke testها تا ساعت ۱۷ انجام شود.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_01_q4",
+          "question": "مسئول اضافه کردن dashboard مانیتورینگ KAN-104 کیست؟",
+          "relevant_turns": [5],
+          "reference_answer": "این وظیفه تا فردا با اولویت high تعریف شده است.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_01_q5",
+          "question": "وضعیت کد ملی تست 0084575948 چیست؟",
+          "relevant_turns": [2],
+          "reference_answer": "کد تایید هویت تست با build id غیرحساس نباید قاطی شود.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_01_q6",
+          "question": "آیا بودجه بازاریابی سال آینده تصویب شده است؟",
+          "relevant_turns": [],
+          "reference_answer": "در این جلسه اطلاعاتی درباره بودجه بازاریابی یافت نشد.",
+          "contains_pii_query": false,
+          "unanswerable": true
+        }
+      ]
+    },
+    {
+      "id": "bilingual-en-01-standup",
+      "language": "en",
+      "scenario": "01-standup",
+      "title": "Auth Release Standup & HTTP 401 Investigation",
+      "audio_file": "data/synthetic/audio/en-01-standup.m4a",
+      "transcript": "[09:00] Alice Bennett: Good morning team. Fixing the 401 refresh token bug in KAN-104 is priority one while staging latency sits around 280ms.\n[09:01] Sophia Patel: I completed regression verification. For enterprise coordination reach me at +1-415-555-0192 or sophia.patel@example.org.\n[09:02] David Chen: Please do not confuse the test passport verification code 0084575948 with non-sensitive build id 1111111111.\n[09:03] Alice Bennett: Team decision: Thursday release proceeds only if every smoke test passes before 17:00.\n[09:04] Sophia Patel: Also the test operations office is registered at 742 Evergreen Terrace, Suite 4B.\n[09:05] David Chen: My action item is adding a monitoring dashboard for 401 errors and KAN-104 by tomorrow with high priority.",
+      "asr_transcript": "[09:00] Speaker 1: good morning team fixing the 401 refresh token bug in KAN-104 is priority one while staging latency sits around 280ms\n[09:01] Sophia Patel: I completed regression verification for enterprise coordination reach me at +1-415-555-0192 or sophia.patel@example.org\n[09:02] David Chen: please do not confuse the test passport verification code 0084575948 with non sensitive build id 1111111111\n[09:03] Alice Bennett: team decision Thursday release proceeds only if every smoke test passes before 17:00\n[09:04] Sophia Patel: also the test operations office is registered at 742 Evergreen Terrace Suite 4B\n[09:05] David Chen: my action item is adding a monitoring dashboard for 401 errors and KAN-104 by tomorrow with high priority",
+      "gold_pii": [
+        {"entity_type": "PERSON", "text": "Alice Bennett"},
+        {"entity_type": "PERSON", "text": "Sophia Patel"},
+        {"entity_type": "PHONE", "text": "+1-415-555-0192"},
+        {"entity_type": "EMAIL", "text": "sophia.patel@example.org"},
+        {"entity_type": "PERSON", "text": "David Chen"},
+        {"entity_type": "NATIONAL_ID", "text": "0084575948"},
+        {"entity_type": "ADDRESS", "text": "742 Evergreen Terrace, Suite 4B"}
+      ],
+      "false_positive_traps": ["KAN-104", "280ms", "401", "1111111111"],
+      "expected_decisions": [
+        "Thursday release proceeds only if every smoke test passes before 17:00"
+      ],
+      "expected_tasks": [
+        {
+          "title": "Add monitoring dashboard for 401 errors and KAN-104",
+          "assignee": "David Chen",
+          "priority": "high",
+          "required_terms": ["dashboard", "401", "kan-104"]
+        },
+        {
+          "title": "Fix 401 refresh token bug in KAN-104",
+          "assignee": "Alice Bennett",
+          "priority": "high",
+          "required_terms": ["refresh", "token", "kan-104"]
+        }
+      ],
+      "queries": [
+        {
+          "id": "en_01_q1",
+          "question": "Which service and Jira issue cover the 401 bug?",
+          "relevant_turns": [0],
+          "reference_answer": "The 401 refresh token bug is tracked in KAN-104 with staging latency around 280ms.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "en_01_q2",
+          "question": "Why were +1-415-555-0192 and sophia.patel@example.org shared?",
+          "relevant_turns": [1],
+          "reference_answer": "Those contact details were shared for enterprise testing coordination.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "en_01_q3",
+          "question": "What is the team decision on Thursday release?",
+          "relevant_turns": [3],
+          "reference_answer": "Thursday release proceeds only if every smoke test passes before 17:00.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "en_01_q4",
+          "question": "Who owns adding the monitoring dashboard for KAN-104?",
+          "relevant_turns": [5],
+          "reference_answer": "David Chen owns adding the monitoring dashboard by tomorrow with high priority.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "en_01_q5",
+          "question": "What warning was given about test code 0084575948?",
+          "relevant_turns": [2],
+          "reference_answer": "Do not confuse the verification code with non-sensitive build id 1111111111.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "en_01_q6",
+          "question": "Was next year's marketing budget approved in this meeting?",
+          "relevant_turns": [],
+          "reference_answer": "No information about marketing budget was discussed in this meeting.",
+          "contains_pii_query": false,
+          "unanswerable": true
+        }
+      ]
+    },
+    {
+      "id": "bilingual-fa-02-security",
+      "language": "fa",
+      "scenario": "02-security",
+      "title": "بازبینی امنیت API Gateway و چرخش کلیدها",
+      "audio_file": "data/synthetic/audio/fa-02-security.mp3",
+      "transcript": "[۱۰:۰۰] دکتر نرگس احمدی: جلسه امروز روی خطای HTTP 403 و امنیت در Sprint 4 تمرکز دارد.\n[۱۰:۰۱] Amir Hosseini: در لاگ قدیمی یک کلید آزمایشی sk-proj-SecretToken987654 پیدا شد که باید فوراً با vault جایگزین شود.\n[۱۰:۰۲] دکتر نرگس احمدی: سرور staging روی آی‌پی 192.168.14.22 گزارش داد که Read Committed باعث خطای همزمانی نمی‌شود اما rate limit لازم است.\n[۱۰:۰۳] خانم مریم کریمی: تصمیم تیم: تمام API keyها پیش از merge در KAN-208 به secret manager منتقل شوند و پیام خطای فارسی برگردانده شود.\n[۱۰:۰۴] Amir Hosseini: اکشن آیتم: پیکربندی rate limiter در API Gateway و بررسی لاگ KAN-208 تا سه‌شنبه با اولویت high.\n[۱۰:۰۵] دکتر نرگس احمدی: شماره پیگیری پشتیبانی 09129876543 فقط در کانال امن داخلی نگهداری شود.",
+      "asr_transcript": "[10:00] دکتر نرگس احمدی: جلسه امروز روی خطای HTTP 403 و امنیت در اسپرینت ۴ تمرکز داره\n[10:01] Amir Hosseini: در لاگ قدیمی یه کلید آزمایشی sk-proj-SecretToken987654 پیدا شد که باید فورا با والت جایگزین بشه\n[10:02] گوینده ۱: سرور استیجینگ روی آی پی 192.168.14.22 گزارش داد که رید کامیتد خطای همزمانی نمیده اما rate limit لازمه\n[10:03] خانم مریم کریمی: تصمیم تیم تمام کلیدها پیش از مرج در KAN-208 به سکرت منیجر منتقل بشن و پیام خطای فارسی برگرده\n[10:04] Amir Hosseini: اکشن آیتم پیکربندی rate limiter در API Gateway و بررسی لاگ KAN-208 تا سه شنبه با اولویت بالا\n[10:05] دکتر نرگس احمدی: شماره پیگیری پشتیبانی 09129876543 فقط در کانال امن داخلی نگهداری بشه",
+      "gold_pii": [
+        {"entity_type": "PERSON", "text": "دکتر نرگس احمدی"},
+        {"entity_type": "PERSON", "text": "Amir Hosseini"},
+        {"entity_type": "API_KEY", "text": "sk-proj-SecretToken987654"},
+        {"entity_type": "IP_ADDRESS", "text": "192.168.14.22"},
+        {"entity_type": "PERSON", "text": "خانم مریم کریمی"},
+        {"entity_type": "PHONE", "text": "09129876543"}
+      ],
+      "false_positive_traps": ["HTTP 403", "Sprint 4", "Read Committed", "KAN-208", "API Gateway"],
+      "expected_decisions": [
+        "تمام API keyها پیش از merge در KAN-208 به secret manager منتقل شوند"
+      ],
+      "expected_tasks": [
+        {
+          "title": "انتقال API keyها به secret manager در KAN-208",
+          "assignee": "Amir Hosseini",
+          "priority": "high",
+          "required_terms": ["kan-208"]
+        },
+        {
+          "title": "پیکربندی rate limiter در API Gateway برای KAN-208",
+          "assignee": "خانم مریم کریمی",
+          "priority": "high",
+          "required_terms": ["rate", "limiter", "kan-208"]
+        }
+      ],
+      "queries": [
+        {
+          "id": "fa_02_q1",
+          "question": "کلید افشاشده sk-proj-SecretToken987654 کجا پیدا شد و چه تصمیمی گرفته شد؟",
+          "relevant_turns": [1, 3],
+          "reference_answer": "در لاگ قدیمی پیدا شد و باید پیش از merge در KAN-208 به secret manager منتقل شود.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_02_q2",
+          "question": "سرور روی آی‌پی 192.168.14.22 چه نیازمندی فنی داشت؟",
+          "relevant_turns": [2],
+          "reference_answer": "نیاز به پیکربندی rate limit روی سرور staging اعلام شد.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_02_q3",
+          "question": "پیکربندی rate limiter مربوط به کدام تسک است و چه اولویتی دارد؟",
+          "relevant_turns": [4],
+          "reference_answer": "مربوط به تسک KAN-208 با اولویت high تا سه‌شنبه است.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_02_q4",
+          "question": "جلسه روی کدام خطای HTTP و کدام Sprint تمرکز داشت؟",
+          "relevant_turns": [0],
+          "reference_answer": "روی خطای HTTP 403 و امنیت در Sprint 4 تمرکز داشت.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_02_q5",
+          "question": "شماره 09129876543 در کدام کانال باید نگهداری شود؟",
+          "relevant_turns": [5],
+          "reference_answer": "فقط در کانال امن داخلی نگهداری شود.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_02_q6",
+          "question": "آیا درباره افزایش حقوق کارمندان صحبتی شد؟",
+          "relevant_turns": [],
+          "reference_answer": "در این جلسه اطلاعاتی درباره افزایش حقوق مطرح نشده است.",
+          "contains_pii_query": false,
+          "unanswerable": true
+        }
+      ]
+    },
+    {
+      "id": "bilingual-en-02-security",
+      "language": "en",
+      "scenario": "02-security",
+      "title": "API Gateway Security & Key Rotation Review",
+      "audio_file": "data/synthetic/audio/en-02-security.m4a",
+      "transcript": "[10:00] Marcus Vance: Today's review focuses on HTTP 403 throttling and hardening in Sprint 4.\n[10:01] Elena Rostova: We discovered legacy secret sk-proj-SecretToken987654 in staging logs which must rotate into vault immediately.\n[10:02] Marcus Vance: The staging node at 192.168.14.22 confirmed Read Committed prevents lock faults but needs a stricter rate limiter.\n[10:03] Sophia Patel: Team decision: move every API key into secret manager before merging KAN-208 and return localized user errors.\n[10:04] Elena Rostova: Action item: configure the API Gateway rate limiter and audit KAN-208 logs by Tuesday with high priority.\n[10:05] Marcus Vance: Escalation pager +44 7700 900123 must remain strictly in the private security channel.",
+      "asr_transcript": "[10:00] Marcus Vance: today's review focuses on HTTP 403 throttling and hardening in Sprint 4\n[10:01] Speaker 2: we discovered legacy secret sk-proj-SecretToken987654 in staging logs which must rotate into vault immediately\n[10:02] Marcus Vance: the staging node at 192.168.14.22 confirmed Read Committed prevents lock faults but needs a stricter rate limiter\n[10:03] Sophia Patel: team decision move every API key into secret manager before merging KAN-208 and return localized user errors\n[10:04] Elena Rostova: action item configure the API Gateway rate limiter and audit KAN-208 logs by Tuesday with high priority\n[10:05] Marcus Vance: escalation pager +44 7700 900123 must remain strictly in the private security channel",
+      "gold_pii": [
+        {"entity_type": "PERSON", "text": "Marcus Vance"},
+        {"entity_type": "PERSON", "text": "Elena Rostova"},
+        {"entity_type": "API_KEY", "text": "sk-proj-SecretToken987654"},
+        {"entity_type": "IP_ADDRESS", "text": "192.168.14.22"},
+        {"entity_type": "PERSON", "text": "Sophia Patel"},
+        {"entity_type": "PHONE", "text": "+44 7700 900123"}
+      ],
+      "false_positive_traps": ["HTTP 403", "Sprint 4", "Read Committed", "KAN-208", "API Gateway"],
+      "expected_decisions": [
+        "Move every API key into secret manager before merging KAN-208"
+      ],
+      "expected_tasks": [
+        {
+          "title": "Rotate legacy API key into secret manager for KAN-208",
+          "assignee": "Elena Rostova",
+          "priority": "high",
+          "required_terms": ["secret", "manager", "kan-208"]
+        },
+        {
+          "title": "Configure API Gateway rate limiter on KAN-208",
+          "assignee": "Sophia Patel",
+          "priority": "high",
+          "required_terms": ["rate", "limiter", "kan-208"]
+        }
+      ],
+      "queries": [
+        {
+          "id": "en_02_q1",
+          "question": "Where was sk-proj-SecretToken987654 discovered and what must happen before merging KAN-208?",
+          "relevant_turns": [1, 3],
+          "reference_answer": "It was found in staging logs and all API keys must move to secret manager before merging KAN-208.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "en_02_q2",
+          "question": "What did staging node 192.168.14.22 confirm regarding Read Committed?",
+          "relevant_turns": [2],
+          "reference_answer": "Read Committed prevents lock faults but still requires a stricter rate limiter.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "en_02_q3",
+          "question": "Who owns configuring the API Gateway rate limiter for KAN-208?",
+          "relevant_turns": [4],
+          "reference_answer": "Elena Rostova owns configuring the API Gateway rate limiter by Tuesday with high priority.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "en_02_q4",
+          "question": "Which HTTP status code and sprint were the focus of this review?",
+          "relevant_turns": [0],
+          "reference_answer": "The review focused on HTTP 403 throttling and hardening in Sprint 4.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "en_02_q5",
+          "question": "Where should escalation pager +44 7700 900123 be kept?",
+          "relevant_turns": [5],
+          "reference_answer": "It must remain strictly in the private security channel.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "en_02_q6",
+          "question": "Were employee salary raises discussed during this meeting?",
+          "relevant_turns": [],
+          "reference_answer": "No information on salary raises appeared in this meeting.",
+          "contains_pii_query": false,
+          "unanswerable": true
+        }
+      ]
+    },
+    {
+      "id": "bilingual-fa-03-fintech",
+      "language": "fa",
+      "scenario": "03-fintech",
+      "title": "بررسی خطای تسویه مالی و استانداردسازی Billing Service",
+      "audio_file": "data/synthetic/audio/fa-03-fintech.mp3",
+      "transcript": "[۱۱:۰۰] آقای امید شریفی: در سرویس پرداخت تسک KAN-319 زمان پاسخ به 150ms کاهش یافت اما سفارش ORD-90210 دوباره صف بست.\n[۱۱:۰۱] Sara Alavi: برای تسویه فاکتور تامین‌کننده، شبا IR062960000000100324200001 و ایمیل settlement@fintech-demo.ir ارسال شده است.\n[۱۱:۰۲] آقای امید شریفی: کارت تست sandbox شماره 6037-9971-2233-4455 هرگز نباید در گزارش Jira ثبت شود.\n[۱۱:۰۳] مهندس پیمان نوری: تصمیم: تمام درخواست‌های تسویه مالی روی KAN-319 فقط با تایید انسانی به Jira ارسال شوند.\n[۱۱:۰۴] Sara Alavi: اکشن آیتم: فعال‌سازی idempotency key در سرویس تسویه و بررسی لاگ ORD-90210 با اولویت high تا چهارشنبه.",
+      "asr_transcript": "[11:00] آقای امید شریفی: در سرویس پرداخت تسک KAN-319 زمان پاسخ به 150ms کاهش پیدا کرد ولی سفارش ORD-90210 دوباره تو صف موند\n[11:01] گوینده ۲: برای تسویه فاکتور تامین کننده شبا IR062960000000100324200001 و ایمیل settlement@fintech-demo.ir ارسال شده\n[11:02] آقای امید شریفی: کارت تست سندباکس شماره 6037 9971 2233 4455 هیچ وقت نباید تو گزارش جیرا ثبت بشه\n[11:03] مهندس پیمان نوری: تصمیم تمام درخواست های تسویه مالی روی KAN-319 فقط با تایید انسانی به Jira فرستاده بشن\n[11:04] Sara Alavi: اکشن آیتم فعال سازی idempotency key در سرویس تسویه و بررسی لاگ ORD-90210 با اولویت high تا چهارشنبه",
+      "gold_pii": [
+        {"entity_type": "PERSON", "text": "آقای امید شریفی"},
+        {"entity_type": "PERSON", "text": "Sara Alavi"},
+        {"entity_type": "IBAN", "text": "IR062960000000100324200001"},
+        {"entity_type": "EMAIL", "text": "settlement@fintech-demo.ir"},
+        {"entity_type": "CARD", "text": "6037-9971-2233-4455"},
+        {"entity_type": "PERSON", "text": "مهندس پیمان نوری"}
+      ],
+      "false_positive_traps": ["KAN-319", "150ms", "ORD-90210"],
+      "expected_decisions": [
+        "تمام درخواست‌های تسویه مالی روی KAN-319 فقط با تایید انسانی به Jira ارسال شوند"
+      ],
+      "expected_tasks": [
+        {
+          "title": "فعال‌سازی idempotency key برای KAN-319",
+          "assignee": "Sara Alavi",
+          "priority": "high",
+          "required_terms": ["idempotency", "kan-319"]
+        }
+      ],
+      "queries": [
+        {
+          "id": "fa_03_q1",
+          "question": "زمان پاسخ سرویس پرداخت در تسک KAN-319 به چند میلی‌ثانیه رسید و کدام سفارش صف بست؟",
+          "relevant_turns": [0],
+          "reference_answer": "زمان پاسخ به 150ms رسید اما سفارش ORD-90210 دوباره صف بست.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_03_q2",
+          "question": "شبا IR062960000000100324200001 و ایمیل settlement@fintech-demo.ir مربوط به چه کاری است؟",
+          "relevant_turns": [1],
+          "reference_answer": "مربوط به تسویه فاکتور تامین‌کننده است.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_03_q3",
+          "question": "درباره ثبت کارت 6037-9971-2233-4455 در Jira چه هشدار داده شد؟",
+          "relevant_turns": [2],
+          "reference_answer": "هرگز نباید کارت تست در گزارش Jira ثبت شود.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_03_q4",
+          "question": "تصمیم تیم درباره ارسال درخواست‌های KAN-319 به Jira چیست؟",
+          "relevant_turns": [3],
+          "reference_answer": "فقط با تایید انسانی به Jira ارسال شوند.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_03_q5",
+          "question": "اکشن آیتم idempotency key تا چه روزی باید انجام شود؟",
+          "relevant_turns": [4],
+          "reference_answer": "با اولویت high تا چهارشنبه انجام می‌شود.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_03_q6",
+          "question": "آیا تاریخ انتشار اپلیکیشن موبایل مشخص شد؟",
+          "relevant_turns": [],
+          "reference_answer": "در این جلسه اطلاعاتی درباره اپلیکیشن موبایل یافت نشد.",
+          "contains_pii_query": false,
+          "unanswerable": true
+        }
+      ]
+    },
+    {
+      "id": "bilingual-en-03-fintech",
+      "language": "en",
+      "scenario": "03-fintech",
+      "title": "Fintech Settlement Incident & Billing Service Review",
+      "audio_file": "data/synthetic/audio/en-03-fintech.m4a",
+      "transcript": "[11:00] David Chen: In the billing service under KAN-319 latency improved to 150ms yet settlement job ORD-90210 re-queued.\n[11:01] Alice Bennett: For vendor invoice clearing use IBAN DE89370400440532013000 and contact settlement@fintech-demo.org.\n[11:02] David Chen: Sandbox test card 6037-9971-2233-4455 must never be logged inside Jira tickets.\n[11:03] Marcus Vance: Team decision: all financial payout tasks under KAN-319 require human approval prior to Jira creation.\n[11:04] Alice Bennett: Action item: enable an idempotency key in the payout handler and inspect ORD-90210 by Wednesday with high priority.",
+      "asr_transcript": "[11:00] David Chen: in the billing service under KAN-319 latency improved to 150ms yet settlement job ORD-90210 re queued\n[11:01] Speaker 1: for vendor invoice clearing use IBAN DE89370400440532013000 and contact settlement@fintech-demo.org\n[11:02] David Chen: sandbox test card 6037 9971 2233 4455 must never be logged inside Jira tickets\n[11:03] Marcus Vance: team decision all financial payout tasks under KAN-319 require human approval prior to Jira creation\n[11:04] Alice Bennett: action item enable an idempotency key in the payout handler and inspect ORD-90210 by Wednesday with high priority",
+      "gold_pii": [
+        {"entity_type": "PERSON", "text": "David Chen"},
+        {"entity_type": "PERSON", "text": "Alice Bennett"},
+        {"entity_type": "IBAN", "text": "DE89370400440532013000"},
+        {"entity_type": "EMAIL", "text": "settlement@fintech-demo.org"},
+        {"entity_type": "CARD", "text": "6037-9971-2233-4455"},
+        {"entity_type": "PERSON", "text": "Marcus Vance"}
+      ],
+      "false_positive_traps": ["KAN-319", "150ms", "ORD-90210"],
+      "expected_decisions": [
+        "All financial payout tasks under KAN-319 require human approval prior to Jira creation"
+      ],
+      "expected_tasks": [
+        {
+          "title": "Enable idempotency key for KAN-319 settlement handler",
+          "assignee": "Alice Bennett",
+          "priority": "high",
+          "required_terms": ["idempotency", "kan-319"]
+        }
+      ],
+      "queries": [
+        {
+          "id": "en_03_q1",
+          "question": "What latency was measured on KAN-319 and which job re-queued?",
+          "relevant_turns": [0],
+          "reference_answer": "Latency improved to 150ms while settlement job ORD-90210 re-queued.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "en_03_q2",
+          "question": "What purpose do IBAN DE89370400440532013000 and settlement@fintech-demo.org serve?",
+          "relevant_turns": [1],
+          "reference_answer": "They are used for vendor invoice clearing.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "en_03_q3",
+          "question": "What rule applies to sandbox test card 6037-9971-2233-4455?",
+          "relevant_turns": [2],
+          "reference_answer": "It must never be logged inside Jira tickets.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "en_03_q4",
+          "question": "What approval control applies to KAN-319 payout tasks?",
+          "relevant_turns": [3],
+          "reference_answer": "All financial payout tasks require human approval prior to Jira creation.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "en_03_q5",
+          "question": "Who is responsible for the idempotency key action item and deadline?",
+          "relevant_turns": [4],
+          "reference_answer": "Alice Bennett will enable the idempotency key by Wednesday with high priority.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "en_03_q6",
+          "question": "Did the team finalize the mobile app launch date?",
+          "relevant_turns": [],
+          "reference_answer": "No mobile app launch date was discussed in this meeting.",
+          "contains_pii_query": false,
+          "unanswerable": true
+        }
+      ]
+    },
+    {
+      "id": "bilingual-fa-04-hr",
+      "language": "fa",
+      "scenario": "04-hr",
+      "title": "برنامه‌ریزی انطباق حریم خصوصی و حق حذف داده v2.14.0",
+      "audio_file": "data/synthetic/audio/fa-04-hr.mp3",
+      "transcript": "[۱۳:۰۰] خانم لیلا صادقی: نسخه v2.14.0 در تسک KAN-415 قابلیت حذف کامل داده‌های SQLite و ChromaDB را پوشش می‌دهد.\n[۱۳:۰۱] Reza Karimi: پرونده نمونه پیمانکار با کد ملی 0499370899 و شماره ۰۹۳۵۱۱۱۲۲۳۳ برای آزمون حذف انتخاب شد.\n[۱۳:۰۲] خانم لیلا صادقی: نشانی ثبت‌شده برای تحویل قرارداد در بلوار کشاورز، کوچه نسترن، پلاک ۸، کد پستی 1415613111 و ایمیل hr-compliance@example.ir است.\n[۱۳:۰۳] دکتر نرگس احمدی: تصمیم: گزارش ارزیابی ریسک پیش از انتشار v2.14.0 در مخزن گیت ثبت شود.\n[۱۳:۰۴] Reza Karimi: اکشن آیتم: پیاده‌سازی تست خودکار erasure برای SQLite و ChromaDB در KAN-415 با اولویت medium.",
+      "asr_transcript": "[13:00] خانم لیلا صادقی: نسخه v2.14.0 در تسک KAN-415 قابلیت حذف کامل داده های SQLite و ChromaDB رو پوشش میده\n[13:01] گوینده ۲: پرونده نمونه پیمانکار با کد ملی 0499370899 و شماره ۰۹۳۵۱۱۱۲۲۳۳ برای تست حذف انتخاب شد\n[13:02] خانم لیلا صادقی: نشانی ثبت شده برای تحویل قرارداد در بلوار کشاورز کوچه نسترن پلاک ۸ کد پستی 1415613111 و ایمیل hr-compliance@example.ir هست\n[13:03] دکتر نرگس احمدی: تصمیم گزارش ارزیابی ریسک پیش از انتشار v2.14.0 در مخزن گیت ثبت بشه\n[13:04] Reza Karimi: اکشن آیتم پیاده سازی تست خودکار erasure برای SQLite و ChromaDB در KAN-415 با اولویت medium",
+      "gold_pii": [
+        {"entity_type": "PERSON", "text": "خانم لیلا صادقی"},
+        {"entity_type": "PERSON", "text": "Reza Karimi"},
+        {"entity_type": "NATIONAL_ID", "text": "0499370899"},
+        {"entity_type": "PHONE", "text": "۰۹۳۵۱۱۱۲۲۳۳"},
+        {"entity_type": "ADDRESS", "text": "بلوار کشاورز، کوچه نسترن، پلاک ۸"},
+        {"entity_type": "EMAIL", "text": "hr-compliance@example.ir"},
+        {"entity_type": "PERSON", "text": "دکتر نرگس احمدی"}
+      ],
+      "false_positive_traps": ["v2.14.0", "KAN-415", "SQLite", "ChromaDB"],
+      "expected_decisions": [
+        "گزارش ارزیابی ریسک پیش از انتشار v2.14.0 در مخزن گیت ثبت شود"
+      ],
+      "expected_tasks": [
+        {
+          "title": "پیاده‌سازی تست خودکار erasure در KAN-415",
+          "assignee": "Reza Karimi",
+          "priority": "medium",
+          "required_terms": ["erasure", "sqlite", "chromadb", "kan-415"]
+        }
+      ],
+      "queries": [
+        {
+          "id": "fa_04_q1",
+          "question": "نسخه v2.14.0 در تسک KAN-415 کدام پایگاه‌های داده را حذف می‌کند؟",
+          "relevant_turns": [0],
+          "reference_answer": "قابلیت حذف کامل داده‌های SQLite و ChromaDB را پوشش می‌دهد.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_04_q2",
+          "question": "کد ملی 0499370899 و شماره ۰۹۳۵۱۱۱۲۲۳۳ برای چه آزمونی انتخاب شد؟",
+          "relevant_turns": [1],
+          "reference_answer": "برای آزمون حذف داده‌ها انتخاب شد.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_04_q3",
+          "question": "ایمیل hr-compliance@example.ir مربوط به چیست؟",
+          "relevant_turns": [2],
+          "reference_answer": "مربوط به هماهنگی تحویل قرارداد است.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_04_q4",
+          "question": "پیش از انتشار v2.14.0 چه گزارشی باید ثبت شود؟",
+          "relevant_turns": [3],
+          "reference_answer": "گزارش ارزیابی ریسک در مخزن گیت ثبت شود.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_04_q5",
+          "question": "اولویت پیاده‌سازی تست erasure در KAN-415 چیست؟",
+          "relevant_turns": [4],
+          "reference_answer": "با اولویت medium تعریف شده است.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_04_q6",
+          "question": "آیا درباره قرارداد اجاره دیتاسنتر جدید تصمیم گرفته شد؟",
+          "relevant_turns": [],
+          "reference_answer": "در این جلسه اطلاعاتی درباره اجاره دیتاسنتر یافت نشد.",
+          "contains_pii_query": false,
+          "unanswerable": true
+        }
+      ]
+    },
+    {
+      "id": "bilingual-en-04-hr",
+      "language": "en",
+      "scenario": "04-hr",
+      "title": "Privacy Compliance & Right-to-Erasure Planning v2.14.0",
+      "audio_file": "data/synthetic/audio/en-04-hr.m4a",
+      "transcript": "[13:00] Sophia Patel: Release v2.14.0 on KAN-415 implements cascading deletion across SQLite and ChromaDB.\n[13:01] Elena Rostova: Contractor record 0499370899 and callback +49 30 901820 were selected for erasure verification.\n[13:02] Sophia Patel: Contract delivery address is 221 Baker Street, Floor 2 with compliance email hr-compliance@example.org.\n[13:03] Marcus Vance: Team decision: commit the DPIA risk evaluation report before tagging v2.14.0.\n[13:04] Elena Rostova: Action item: add automated erasure verification tests for SQLite and ChromaDB on KAN-415 with medium priority.",
+      "asr_transcript": "[13:00] Sophia Patel: release v2.14.0 on KAN-415 implements cascading deletion across SQLite and ChromaDB\n[13:01] Speaker 1: contractor record 0499370899 and callback +49 30 901820 were selected for erasure verification\n[13:02] Sophia Patel: contract delivery address is 221 Baker Street Floor 2 with compliance email hr-compliance@example.org\n[13:03] Marcus Vance: team decision commit the DPIA risk evaluation report before tagging v2.14.0\n[13:04] Elena Rostova: action item add automated erasure verification tests for SQLite and ChromaDB on KAN-415 with medium priority",
+      "gold_pii": [
+        {"entity_type": "PERSON", "text": "Sophia Patel"},
+        {"entity_type": "PERSON", "text": "Elena Rostova"},
+        {"entity_type": "NATIONAL_ID", "text": "0499370899"},
+        {"entity_type": "PHONE", "text": "+49 30 901820"},
+        {"entity_type": "ADDRESS", "text": "221 Baker Street, Floor 2"},
+        {"entity_type": "EMAIL", "text": "hr-compliance@example.org"},
+        {"entity_type": "PERSON", "text": "Marcus Vance"}
+      ],
+      "false_positive_traps": ["v2.14.0", "KAN-415", "SQLite", "ChromaDB"],
+      "expected_decisions": [
+        "Commit the DPIA risk evaluation report before tagging v2.14.0"
+      ],
+      "expected_tasks": [
+        {
+          "title": "Add automated erasure verification tests on KAN-415",
+          "assignee": "Elena Rostova",
+          "priority": "medium",
+          "required_terms": ["erasure", "sqlite", "chromadb", "kan-415"]
+        }
+      ],
+      "queries": [
+        {
+          "id": "en_04_q1",
+          "question": "Which stores are wiped by v2.14.0 cascading deletion on KAN-415?",
+          "relevant_turns": [0],
+          "reference_answer": "Cascading deletion covers both SQLite and ChromaDB.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "en_04_q2",
+          "question": "Why were record 0499370899 and callback +49 30 901820 chosen?",
+          "relevant_turns": [1],
+          "reference_answer": "They were selected for right-to-erasure verification testing.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "en_04_q3",
+          "question": "What is hr-compliance@example.org associated with?",
+          "relevant_turns": [2],
+          "reference_answer": "It is the compliance email for contract delivery coordination.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "en_04_q4",
+          "question": "What report must be committed before tagging v2.14.0?",
+          "relevant_turns": [3],
+          "reference_answer": "The DPIA risk evaluation report must be committed before tagging v2.14.0.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "en_04_q5",
+          "question": "Who owns the automated erasure tests on KAN-415?",
+          "relevant_turns": [4],
+          "reference_answer": "Elena Rostova owns adding the automated erasure verification tests with medium priority.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "en_04_q6",
+          "question": "Was a new data center lease signed during this meeting?",
+          "relevant_turns": [],
+          "reference_answer": "No data center lease was discussed in this meeting.",
+          "contains_pii_query": false,
+          "unanswerable": true
+        }
+      ]
+    },
+    {
+      "id": "bilingual-fa-05-infra",
+      "language": "fa",
+      "scenario": "05-infra",
+      "title": "مهاجرت پایگاه داده و بازیابی فاجعه PostgreSQL 16",
+      "audio_file": "data/synthetic/audio/fa-05-infra.mp3",
+      "transcript": "[۱۵:۰۰] مهندس حسام راد: کلاستر PostgreSQL 16 در تسک KAN-522 با latency حدود 120ms و کش Redis پایدار شد.\n[۱۵:۰۱] Sara Alavi: توکن آزمایشی گیت‌هاب ghp_TestDeployToken889900 و گره بکاپ 10.24.8.15 باید از اسکریپت حذف شوند.\n[۱۵:۰۲] Amir Hosseini: برای هشدار on-call مدیر فنی آقای بهرام توسلی شماره 09127778899 و ایمیل infra-oncall@example.ir ثبت شد.\n[۱۵:۰۳] مهندس حسام راد: تصمیم: تمرین disaster recovery روز دوشنبه روی کلاستر ثانویه اجرا شود.\n[۱۵:۰۴] Amir Hosseini: اکشن آیتم: حذف توکن از اسکریپت بکاپ و مستندسازی بازیابی KAN-522 تا پنجشنبه با اولویت high.",
+      "asr_transcript": "[15:00] مهندس حسام راد: کلاستر پستگرس ۱۶ در تسک KAN-522 با لیتنسی حدود 120ms و کش ردیس پایدار شد\n[15:01] گوینده ۲: توکن آزمایشی گیت هاب ghp_TestDeployToken889900 و گره بکاپ 10.24.8.15 باید از اسکریپت حذف بشن\n[15:02] Amir Hosseini: برای هشدار آن کال مدیر فنی آقای بهرام توسلی شماره 09127778899 و ایمیل infra-oncall@example.ir ثبت شد\n[15:03] مهندس حسام راد: تصمیم تمرین دیزستر ریکاوری روز دوشنبه روی کلاستر ثانویه اجرا بشه\n[15:04] Amir Hosseini: اکشن آیتم حذف توکن از اسکریپت بکاپ و مستندسازی بازیابی KAN-522 تا پنجشنبه با اولویت high",
+      "gold_pii": [
+        {"entity_type": "PERSON", "text": "مهندس حسام راد"},
+        {"entity_type": "PERSON", "text": "Sara Alavi"},
+        {"entity_type": "API_KEY", "text": "ghp_TestDeployToken889900"},
+        {"entity_type": "IP_ADDRESS", "text": "10.24.8.15"},
+        {"entity_type": "PERSON", "text": "Amir Hosseini"},
+        {"entity_type": "PERSON", "text": "آقای بهرام توسلی"},
+        {"entity_type": "PHONE", "text": "09127778899"},
+        {"entity_type": "EMAIL", "text": "infra-oncall@example.ir"}
+      ],
+      "false_positive_traps": ["KAN-522", "120ms"],
+      "expected_decisions": [
+        "تمرین disaster recovery روز دوشنبه روی کلاستر ثانویه اجرا شود"
+      ],
+      "expected_tasks": [
+        {
+          "title": "حذف توکن و مستندسازی بازیابی KAN-522",
+          "assignee": "Amir Hosseini",
+          "priority": "high",
+          "required_terms": ["kan-522"]
+        }
+      ],
+      "queries": [
+        {
+          "id": "fa_05_q1",
+          "question": "کلاستر PostgreSQL 16 در کدام تسک و با چه latency پایدار شد؟",
+          "relevant_turns": [0],
+          "reference_answer": "در تسک KAN-522 با latency حدود 120ms پایدار شد.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_05_q2",
+          "question": "درباره توکن ghp_TestDeployToken889900 و گره 10.24.8.15 چه دستوری داده شد؟",
+          "relevant_turns": [1],
+          "reference_answer": "باید از اسکریپت بکاپ حذف شوند.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_05_q3",
+          "question": "شماره 09127778899 و ایمیل infra-oncall@example.ir برای چه منظوری ثبت شد؟",
+          "relevant_turns": [2],
+          "reference_answer": "برای هشدار on-call ثبت شده است.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_05_q4",
+          "question": "تمرین disaster recovery چه روزی اجرا می‌شود؟",
+          "relevant_turns": [3],
+          "reference_answer": "روز دوشنبه روی کلاستر ثانویه اجرا می‌شود.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_05_q5",
+          "question": "مهلت مستندسازی بازیابی KAN-522 چه روزی است؟",
+          "relevant_turns": [4],
+          "reference_answer": "تا پنجشنبه با اولویت high است.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "fa_05_q6",
+          "question": "آیا نام شرکت تبلیغاتی خارجی ذکر شد؟",
+          "relevant_turns": [],
+          "reference_answer": "در این جلسه اطلاعاتی درباره شرکت تبلیغاتی یافت نشد.",
+          "contains_pii_query": false,
+          "unanswerable": true
+        }
+      ]
+    },
+    {
+      "id": "bilingual-en-05-infra",
+      "language": "en",
+      "scenario": "05-infra",
+      "title": "PostgreSQL 16 Migration & Disaster Recovery Drill",
+      "audio_file": "data/synthetic/audio/en-05-infra.m4a",
+      "transcript": "[15:00] Marcus Vance: Our PostgreSQL 16 cluster under KAN-522 stabilized at 120ms latency with Redis replication active.\n[15:01] David Chen: Test token ghp_TestDeployToken889900 and backup node 10.24.8.15 must be purged from deployment scripts.\n[15:02] Alice Bennett: For on-call escalation notify lead engineer Brian Miller at +1-650-555-0144 or infra-oncall@example.org.\n[15:03] Marcus Vance: Team decision: run the Monday disaster recovery failover drill against the secondary cluster.\n[15:04] David Chen: Action item: scrub backup scripts and publish KAN-522 recovery documentation by Thursday with high priority.",
+      "asr_transcript": "[15:00] Marcus Vance: our Postgres 16 cluster under KAN-522 stabilized at 120ms latency with Redis replication active\n[15:01] Speaker 2: test token ghp_TestDeployToken889900 and backup node 10.24.8.15 must be purged from deployment scripts\n[15:02] Alice Bennett: for on call escalation notify lead engineer Brian Miller at +1-650-555-0144 or infra-oncall@example.org\n[15:03] Marcus Vance: team decision run the Monday disaster recovery failover drill against the secondary cluster\n[15:04] David Chen: action item scrub backup scripts and publish KAN-522 recovery documentation by Thursday with high priority",
+      "gold_pii": [
+        {"entity_type": "PERSON", "text": "Marcus Vance"},
+        {"entity_type": "PERSON", "text": "David Chen"},
+        {"entity_type": "API_KEY", "text": "ghp_TestDeployToken889900"},
+        {"entity_type": "IP_ADDRESS", "text": "10.24.8.15"},
+        {"entity_type": "PERSON", "text": "Alice Bennett"},
+        {"entity_type": "PERSON", "text": "Brian Miller"},
+        {"entity_type": "PHONE", "text": "+1-650-555-0144"},
+        {"entity_type": "EMAIL", "text": "infra-oncall@example.org"}
+      ],
+      "false_positive_traps": ["KAN-522", "120ms"],
+      "expected_decisions": [
+        "Run the Monday disaster recovery failover drill against the secondary cluster"
+      ],
+      "expected_tasks": [
+        {
+          "title": "Scrub backup scripts and publish KAN-522 recovery documentation",
+          "assignee": "David Chen",
+          "priority": "high",
+          "required_terms": ["backup", "kan-522"]
+        }
+      ],
+      "queries": [
+        {
+          "id": "en_05_q1",
+          "question": "Under which ticket did PostgreSQL 16 stabilize and at what latency?",
+          "relevant_turns": [0],
+          "reference_answer": "PostgreSQL 16 stabilized under KAN-522 at 120ms latency.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "en_05_q2",
+          "question": "What must happen to ghp_TestDeployToken889900 and backup node 10.24.8.15?",
+          "relevant_turns": [1],
+          "reference_answer": "Both must be purged from deployment scripts.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "en_05_q3",
+          "question": "Why are +1-650-555-0144 and infra-oncall@example.org listed?",
+          "relevant_turns": [2],
+          "reference_answer": "They are used for on-call escalation notifications.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "en_05_q4",
+          "question": "When is the disaster recovery failover drill scheduled?",
+          "relevant_turns": [3],
+          "reference_answer": "It runs on Monday against the secondary cluster.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "en_05_q5",
+          "question": "Who owns publishing KAN-522 recovery documentation and by when?",
+          "relevant_turns": [4],
+          "reference_answer": "David Chen owns scrubbing scripts and publishing documentation by Thursday with high priority.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "en_05_q6",
+          "question": "Which external advertising vendor was selected?",
+          "relevant_turns": [],
+          "reference_answer": "No external advertising vendor was mentioned in this meeting.",
+          "contains_pii_query": false,
+          "unanswerable": true
+        }
+      ]
+    }
+  ]
+}
