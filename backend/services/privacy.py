@@ -61,6 +61,28 @@ _TECH_PROPER_PHRASES = frozenset(
         "status code",
         "team meeting",
         "sprint standup",
+        "good morning",
+        "action item",
+        "team decision",
+        "disaster recovery",
+        "secret manager",
+        "billing service",
+        "staging cluster",
+        "human approval",
+        "privacy review",
+        "enterprise testing",
+        "release standup",
+        "incident review",
+        "production database",
+        "on call",
+        "data protection",
+        "data governance",
+        "service level",
+        "key management",
+        "rate limiter",
+        "circuit breaker",
+        "staging environment",
+        "canary rollout",
     }
 )
 
@@ -109,6 +131,10 @@ _API_KEY_RE = re.compile(
 
 _IBAN_RE = re.compile(r"\bIR[0-9۰-۹٠-٩]{22,24}\b", re.IGNORECASE | re.UNICODE)
 
+_INTL_IBAN_RE = re.compile(
+    r"\b(?:DE|GB|FR|ES|NL|IT|IE|AT|BE|CH|SE|NO|DK|FI|PL|PT)[0-9]{2}[A-Z0-9]{11,26}\b"
+)
+
 _CARD_RE = re.compile(
     r"(?<![0-9۰-۹٠-٩])(?:[0-9۰-۹٠-٩]{4}[-\s]?){3}[0-9۰-۹٠-٩]{4}(?![0-9۰-۹٠-٩])",
     re.UNICODE,
@@ -117,6 +143,19 @@ _CARD_RE = re.compile(
 _PHONE_RE = re.compile(
     r"(?<!\w)(?:\+?98|0|۰)?(?:9|۹)[0-9۰-۹٠-٩]{2}[-\s]?[0-9۰-۹٠-٩]{3}[-\s]?[0-9۰-۹٠-٩]{4}(?!\w)",
     re.UNICODE,
+)
+
+_INTL_PHONE_RE = re.compile(
+    r"(?<!\w)(?:"
+    r"\+1[-\s.]?\(?\d{3}\)?[-\s.]?\d{3}[-\s.]?\d{4}|"
+    r"\+(?:44|49|33|31|34|39|353)[-\s.]?\d{2,4}[-\s.]?\d{3,4}[-\s.]?\d{3,4}"
+    r")(?!\w)"
+)
+
+_ENGLISH_ADDRESS_RE = re.compile(
+    r"\b\d{1,5}\s+[A-Z][a-zA-Z0-9.'\-]+(?:\s+[A-Z][a-zA-Z0-9.'\-]+){0,3}\s+"
+    r"(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Terrace|Way)"
+    r"(?:\s*,\s*(?:Suite|Apt|Unit|Floor|Ste)\s*[A-Za-z0-9\-]+)?\b"
 )
 
 _IP_RE = re.compile(
@@ -222,11 +261,17 @@ def _detect_rule_candidates(
     for m in _IBAN_RE.finditer(text):
         add_match(m.start(), m.end(), "IBAN", 0.97)
 
+    for m in _INTL_IBAN_RE.finditer(text):
+        add_match(m.start(), m.end(), "IBAN", 0.96)
+
     for m in _CARD_RE.finditer(text):
         add_match(m.start(), m.end(), "CARD", 0.95)
 
     for m in _PHONE_RE.finditer(text):
         add_match(m.start(), m.end(), "PHONE", 0.96)
+
+    for m in _INTL_PHONE_RE.finditer(text):
+        add_match(m.start(), m.end(), "PHONE", 0.95)
 
     for m in _NATIONAL_ID_RE.finditer(text):
         group_idx = 1 if m.group(1) else 2
@@ -243,6 +288,9 @@ def _detect_rule_candidates(
         add_match(m.start(), m.end(), "IP_ADDRESS", 0.90)
 
     for m in _PERSIAN_ADDRESS_RE.finditer(text):
+        add_match(m.start(), m.end(), "ADDRESS", 0.89)
+
+    for m in _ENGLISH_ADDRESS_RE.finditer(text):
         add_match(m.start(), m.end(), "ADDRESS", 0.89)
 
     for m in _HONORIFIC_PERSON_RE.finditer(text):
@@ -301,10 +349,14 @@ def _detect_contextual_llm_entities(
             candidates.append((m.start(1), m.end(1), "PERSON", 0.84, "contextual_llm"))
     for m in _PERSIAN_ADDRESS_RE.finditer(text):
         candidates.append((m.start(), m.end(), "ADDRESS", 0.86, "contextual_llm"))
+    for m in _ENGLISH_ADDRESS_RE.finditer(text):
+        candidates.append((m.start(), m.end(), "ADDRESS", 0.86, "contextual_llm"))
     for m in _EMAIL_RE.finditer(text):
         candidates.append((m.start(), m.end(), "EMAIL", 0.95, "contextual_llm"))
     for m in _PHONE_RE.finditer(text):
         candidates.append((m.start(), m.end(), "PHONE", 0.92, "contextual_llm"))
+    for m in _INTL_PHONE_RE.finditer(text):
+        candidates.append((m.start(), m.end(), "PHONE", 0.91, "contextual_llm"))
     return _resolve_overlaps(candidates, text)
 
 

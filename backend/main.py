@@ -103,15 +103,22 @@ async def list_synthetic(lang: AppLang | None = Query(None)) -> list[dict[str, s
 @app.post("/api/transcribe", response_model=TranscribeResponse)
 async def transcribe_meeting_audio(
     file: UploadFile = File(..., description="فایل صوتی جلسه"),
+    lang: AppLang = Query("fa"),
 ) -> TranscribeResponse:
     if not GOOGLE_API_KEY:
-        raise HTTPException(status_code=400, detail="GOOGLE_API_KEY تنظیم نشده است")
+        raise HTTPException(
+            status_code=400,
+            detail="GOOGLE_API_KEY is not configured"
+            if lang == "en"
+            else "GOOGLE_API_KEY تنظیم نشده است",
+        )
     try:
         data = await file.read()
         transcript = await transcribe_audio(
             data,
             filename=file.filename,
             content_type=file.content_type,
+            lang=lang,
         )
         return TranscribeResponse(transcript=transcript)
     except ValueError as exc:
