@@ -36,3 +36,4 @@ notebooks/_build_*.py
 notebooks/presentation/
 notebooks/beats_src/
 notebooks/embeddings/
+.venv/

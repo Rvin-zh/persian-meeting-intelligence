@@ -149,6 +149,44 @@ The backend includes a modular `pytest` suite (`backend/tests/`) covering schema
 
 ---
 
+## Independent Research Extension — Privacy-Aware & Accountable Meeting Intelligence (2026)
+
+> **Provenance Note:** The unmodified B.Sc. thesis codebase (graduated July 2026) is preserved at tag [`bsc-thesis-v1.0`](../../tree/bsc-thesis-v1.0). The post-graduation extension documented below adds privacy protection, evidence verification, human-in-the-loop oversight, and RAGAS/DeepEval benchmarking on top of the existing FastAPI / SQLite / ChromaDB / Pydantic AI architecture (implemented on branch `research-extension/privacy-rag` and merged to `main`).
+
+### Added Architecture & Safeguards
+1. **Hybrid Persian–English PII Protection & Pseudonymisation ([`backend/services/privacy.py`](backend/services/privacy.py)):**
+   - Supports `baseline`, `rule_based`, `llm_based`, and `hybrid` modes across Persian (`۰-۹`) and ASCII digits.
+   - Detects Iranian National IDs (`NATIONAL_ID` with mod-11 checksum verification), phones (`PHONE`), `IBAN`, `CARD`, `EMAIL`, `IP_ADDRESS`, `API_KEY`, Persian/English `PERSON` names, and Persian `ADDRESS` spans while filtering engineering false positives (`KAN-104`, `HTTP 401`, `280ms`, invalid checksum build IDs).
+   - Uses a session-scoped reversible `PseudonymVault` before external LLM calls in `ingest_meeting` and `ask_meeting`, plus `POST /api/privacy/scan`.
+2. **Confidence-Aware Evidence Verification & Human Approval Before Jira Actions ([`backend/services/accountability.py`](backend/services/accountability.py)):**
+   - `verify_rag_answer()` scores retrieved evidence coverage on every RAG response, attaches `confidence` + `unsupported_claim_rate`, and triggers explicit low-confidence abstention warnings when support falls below threshold.
+   - `audit_jira_tasks()` checks transcript grounding confidence, assignee mapping, and PII exposure across extracted tasks; SQLite-backed `ApprovalStore` (`jira_approval_queue`, schema v4) gates uncertain or PII-bearing tasks (`POST /api/meetings/{id}/jira/verify`, `/jira/approvals`, `GET /api/approvals`, `POST /api/approvals/{id}/decide`).
+3. **Frontend Governance UI ([`frontend/src/pages/meeting/[id].astro`](frontend/src/pages/meeting/[id].astro)):**
+   - Adds RAG privacy mode selection, evidence confidence & PII redaction badges, interactive Jira verification (`بررسی شواهد و PII`), and a **Privacy & Governance** (`حریم خصوصی و نظارت`) tab with live PII pseudonymisation preview and human Approve/Reject actions.
+4. **GDPR-Informed Technical Assessment & Research Report:**
+   - [`docs/GDPR_TECHNICAL_ASSESSMENT.md`](docs/GDPR_TECHNICAL_ASSESSMENT.md) — Maps architectural safeguards to GDPR Articles 5, 17, 25, 32, and 35 (*technical assessment only, not legal certification*).
+   - [`docs/PRIVACY_UTILITY_RESEARCH_REPORT.md`](docs/PRIVACY_UTILITY_RESEARCH_REPORT.md) — Full experimental writeup on synthetic Persian–English transcripts.
+
+### Summary of Measured Results (`evaluation/`)
+- **Privacy–Utility Trade-off (`evaluation/eval_privacy_utility.py`):**
+  - `baseline`: `PII-F1 = 0.000`, `Leakage = 0.722`, `Recall@4 = 1.000`, `232.9` tokens
+  - `rule_based`: `PII-F1 = 0.955`, `Leakage = 0.000`, `Recall@4 = 1.000`, `211.7` tokens (`-9.1%`)
+  - `llm_based`: `PII-F1 = 0.833`, `Leakage = 0.444`, `Recall@4 = 1.000`, `201.8` tokens (`-13.35%`)
+  - **`hybrid`:** `PII-F1 = 1.000`, `Leakage = 0.000`, `Recall@1 = 1.000`, `Recall@4 = 1.000`, `MRR = 1.000`, `Utility = 1.000`, `201.8` tokens (`-13.35%`)
+- **RAGAS (`0.4.4`) + DeepEval (`4.3.7`) (`evaluation/eval_ragas_deepeval.py`, offline judge across 15 queries):**
+  - `hybrid` drops PII answer leakage from `0.867` to `0.000` while preserving RAGAS `Faithfulness = 1.000` / `ContextRecall = 1.000` / `ContextPrecision = 0.989` and improving RAGAS `AnswerRelevancy` (`0.371 -> 0.402`) and DeepEval `ContextualRelevancy` (`0.232 -> 0.260`).
+
+```bash
+# Re-run full pytest verification (160 passed, 13 live skipped without paid keys)
+GOOGLE_API_KEY=dummy-test-key PYTHONPATH=. .venv/bin/python -m pytest backend/tests -v
+
+# Re-run Privacy-Utility & RAGAS/DeepEval benchmarks
+PYTHONPATH=. .venv/bin/python evaluation/eval_privacy_utility.py
+PYTHONPATH=. .venv/bin/python evaluation/eval_ragas_deepeval.py
+```
+
+---
+
 ## Academic Attribution
 
 If referencing this project in academic or application materials:

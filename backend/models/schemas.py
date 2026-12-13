@@ -4,6 +4,91 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+PrivacyMode = Literal["baseline", "rule_based", "llm_based", "hybrid"]
+
+
+class PiiEntity(BaseModel):
+    entity_type: str
+    text: str
+    start: int
+    end: int
+    placeholder: str = ""
+    confidence: float = Field(default=0.9, ge=0.0, le=1.0)
+    detector: str = "rule"
+
+
+class PrivacyReport(BaseModel):
+    mode: PrivacyMode = "hybrid"
+    entities_detected: int = 0
+    entities_masked: int = 0
+    false_positives_filtered: int = 0
+    leakage_count: int = 0
+    entity_counts: dict[str, int] = Field(default_factory=dict)
+    entities: list[PiiEntity] = Field(default_factory=list)
+    latency_ms: float = 0.0
+
+
+class PrivacyScanRequest(BaseModel):
+    text: str
+    mode: PrivacyMode = "hybrid"
+    use_llm: bool = False
+
+
+class PrivacyScanResponse(BaseModel):
+    mode: PrivacyMode
+    protected_text: str
+    report: PrivacyReport
+
+
+class EvidenceVerification(BaseModel):
+    confidence: float = Field(ge=0.0, le=1.0)
+    supported_claims: int = 0
+    total_claims: int = 0
+    unsupported_claim_rate: float = Field(default=0.0, ge=0.0, le=1.0)
+    should_abstain: bool = False
+    reason: str = ""
+    cited_chunk_ids: list[str] = Field(default_factory=list)
+
+
+class JiraTaskAudit(BaseModel):
+    task_index: int
+    title: str
+    title_en: str = ""
+    confidence: float = Field(ge=0.0, le=1.0)
+    evidence_excerpt: str = ""
+    assignee: str | None = None
+    assignee_mapped: bool = False
+    contains_pii: bool = False
+    pii_types: list[str] = Field(default_factory=list)
+    requires_human_approval: bool = True
+    reasons: list[str] = Field(default_factory=list)
+
+
+class ApprovalRequestRecord(BaseModel):
+    id: str
+    meeting_id: str
+    task_index: int
+    summary: str
+    description: str
+    priority: str = "Medium"
+    assignee_account_id: str | None = None
+    status: Literal["pending", "approved", "rejected"] = "pending"
+    confidence: float = 0.0
+    contains_pii: bool = False
+    reasons: list[str] = Field(default_factory=list)
+    reviewer: str = ""
+    decision_note: str = ""
+    jira_key: str | None = None
+    created_at: str
+    decided_at: str | None = None
+
+
+class ApprovalDecisionRequest(BaseModel):
+    decision: Literal["approved", "rejected"]
+    reviewer: str = "human-reviewer"
+    note: str = ""
+    dispatch_to_jira: bool = False
+
 
 class MeetingTask(BaseModel):
     title: str
@@ -36,6 +121,10 @@ class RagAnswer(BaseModel):
     answer: str
     sources: list[ChunkCitation] = Field(default_factory=list)
     used_meeting_context: bool = False
+    confidence: float | None = None
+    abstained: bool = False
+    verification: EvidenceVerification | None = None
+    privacy_report: PrivacyReport | None = None
 
 
 class TranscriptTurn(BaseModel):
@@ -64,6 +153,7 @@ class MeetingRecord(BaseModel):
     meeting_type: MeetingType = "general"
     tags: list[str] = Field(default_factory=list)
     project_key: str = ""
+    privacy_report: PrivacyReport | None = None
 
 
 class CreateMeetingRequest(BaseModel):
@@ -72,6 +162,7 @@ class CreateMeetingRequest(BaseModel):
     meeting_type: MeetingType = "general"
     tags: list[str] = Field(default_factory=list)
     project_key: str = ""
+    privacy_mode: PrivacyMode = "baseline"
 
 
 class UpdateMeetingRequest(BaseModel):
@@ -109,6 +200,7 @@ class SpeakerStat(BaseModel):
 
 class AskRequest(BaseModel):
     question: str
+    privacy_mode: PrivacyMode = "hybrid"
 
 
 class TranscribeResponse(BaseModel):
@@ -133,3 +225,6 @@ class JiraPreviewIssue(BaseModel):
 
 class JiraCreateRequest(BaseModel):
     task_indices: list[int] | None = None
+    require_approval: bool = False
+    reviewer: str = ""
+

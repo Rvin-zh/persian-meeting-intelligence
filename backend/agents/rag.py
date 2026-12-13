@@ -4,7 +4,9 @@ import re
 from pydantic_ai import Agent
 
 from backend.config import GEMINI_MODEL, GOOGLE_API_KEY
-from backend.models.schemas import ChunkCitation, RagAnswer
+from backend.models.schemas import ChunkCitation, PrivacyMode, PrivacyReport, RagAnswer
+from backend.services.accountability import verify_rag_answer
+from backend.services.privacy import PseudonymVault, detect_pii_leakage, protect_text
 from backend.services.vector_store import VectorStore
 
 if GOOGLE_API_KEY:
@@ -73,6 +75,8 @@ async def ask_meeting(
     meeting_id: str,
     question: str,
     vector_store: VectorStore,
+    *,
+    privacy_mode: PrivacyMode = "hybrid",
 ) -> RagAnswer:
     question = question.strip()
     if not question:
@@ -95,17 +99,45 @@ async def ask_meeting(
             answer="در این جلسه اطلاعاتی مرتبط با این سوال یافت نشد.",
             sources=[],
             used_meeting_context=True,
+            confidence=0.0,
+            abstained=True,
         )
 
-    context = _build_context_block(chunks)
+    raw_context = _build_context_block(chunks)
+    vault = PseudonymVault()
+    protected_context, ctx_report = protect_text(
+        raw_context, mode=privacy_mode, vault=vault
+    )
+    protected_question, q_report = protect_text(
+        question, mode=privacy_mode, vault=vault
+    )
+
     prompt = (
-        f"--- Transcript context (internal, do not dump verbatim) ---\n{context}\n"
+        f"--- Transcript context (internal, do not dump verbatim) ---\n{protected_context}\n"
         f"--- End context ---\n\n"
-        f"User question: {question}"
+        f"User question: {protected_question}"
     )
     result = await rag_agent.run(prompt)
     answer = result.output
     answer.used_meeting_context = True
+
+    # Aggregate entity detection + measure if any raw PII leaked verbatim into output.
+    leak_count, _ = detect_pii_leakage(answer.answer, vault.raw_values())
+    merged_counts: dict[str, int] = dict(ctx_report.entity_counts)
+    for k, v in q_report.entity_counts.items():
+        merged_counts[k] = merged_counts.get(k, 0) + v
+    answer.privacy_report = PrivacyReport(
+        mode=privacy_mode,
+        entities_detected=ctx_report.entities_detected + q_report.entities_detected,
+        entities_masked=ctx_report.entities_masked + q_report.entities_masked,
+        false_positives_filtered=(
+            ctx_report.false_positives_filtered + q_report.false_positives_filtered
+        ),
+        leakage_count=leak_count,
+        entity_counts=merged_counts,
+        entities=[*ctx_report.entities, *q_report.entities],
+        latency_ms=round(ctx_report.latency_ms + q_report.latency_ms, 3),
+    )
 
     # Trim source excerpts for UI footnotes only
     trimmed_sources: list[ChunkCitation] = []
@@ -122,4 +154,14 @@ async def ask_meeting(
             )
         )
     answer.sources = trimmed_sources
+
+    verification = verify_rag_answer(answer.answer, answer.sources, chunks)
+    answer.verification = verification
+    answer.confidence = verification.confidence
+    answer.abstained = verification.should_abstain
+    if verification.should_abstain and "یافت نشد" not in answer.answer:
+        answer.answer = (
+            f"هشدار اطمینان پایین ({verification.confidence:.2f}): شواهد کافی در متن جلسه برای تایید کامل این پاسخ یافت نشد.\n\n"
+            f"{answer.answer}"
+        )
     return answer
