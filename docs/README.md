@@ -16,6 +16,11 @@
 |------|--------|
 | [paper/Persian_Meeting_Intelligence_Academic_Paper.pdf](paper/Persian_Meeting_Intelligence_Academic_Paper.pdf) | **گزارش آکادمیک انگلیسی (PDF / [Markdown](paper/Persian_Meeting_Intelligence_Academic_Paper.md))** — گزارش کامل پروژه کارشناسی با بنچمارک بازیابی و تحلیل خطا |
 | [../evaluation/eval_meeting_rag.py](../evaluation/eval_meeting_rag.py) | **ارزیابی آفلاین RAG ([نتایج](../evaluation/eval_results.json))** — مقایسه chunking ثابت/هم‌پوشان، FTS5 BM25، TF-IDF و Hybrid RRF روی ۳۰ پرس‌وجوی دوزبانه |
+| [PRIVACY_UTILITY_RESEARCH_REPORT.md](PRIVACY_UTILITY_RESEARCH_REPORT.md) | **گزارش پژوهشی حریم خصوصی–کارایی (Research Extension 2026)** — مقایسه `baseline`، `rule_based`، `llm_based` و `hybrid` به همراه نتایج RAGAS و DeepEval |
+| [GDPR_TECHNICAL_ASSESSMENT.md](GDPR_TECHNICAL_ASSESSMENT.md) | **ارزیابی فنی مبتنی بر GDPR** — نگاشت مهندسی به اصول مواد ۵، ۱۷، ۲۵، ۳۲ و ۳۵ GDPR |
+| [BILINGUAL_MULTIMODAL_BENCHMARK_REPORT.md](BILINGUAL_MULTIMODAL_BENCHMARK_REPORT.md) | **بنچمارک دوزبانه و چندوجهی (متن و صوت FA/EN)** — ارزیابی ۱۰ جلسه متناظر، ۶۰ پرس‌وجو و ۱۰ فایل صوتی ([اسکریپت](../evaluation/eval_bilingual_comparison.py)، [نتایج](../evaluation/bilingual_comparison_results.json)) |
+| [../evaluation/eval_privacy_utility.py](../evaluation/eval_privacy_utility.py) | **بنچمارک ۷بعدی حریم خصوصی و بازیابی** — خروجی در `evaluation/privacy_utility_results.json` |
+| [../evaluation/eval_ragas_deepeval.py](../evaluation/eval_ragas_deepeval.py) | **ارزیابی RAGAS و DeepEval** — خروجی در `evaluation/ragas_deepeval_results.json` |
 | [CHANGELOG.md](CHANGELOG.md) | **تاریخچه تغییرات** — با هر feature به‌روز شود |
 | [screenshots/](screenshots/) | **اسکرین‌شات UI/UX** — خانه، جلسه، تسک‌ها، تنظیمات |
 | [superpowers/specs/2026-05-26-meeting-assistant-design.md](superpowers/specs/2026-05-26-meeting-assistant-design.md) | Spec طراحی |

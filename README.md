@@ -15,7 +15,7 @@
 **Persian Meeting Intelligence** is an end-to-end, AI-native meeting intelligence platform and accompanying acoustic research suite designed for Persian-language engineering and enterprise teams. While modern LLM tooling excels in English, Persian meetings suffer from mixed-script technical jargon (*Finglish* / English terms embedded in Persian speech), lack of structured task extraction, and fragmented institutional memory.
 
 This B.Sc. thesis project addresses these challenges across two complementary tracks:
-1. **Applied Multimodal AI System (`backend/` & `frontend/`):** A full-stack RTL web application that ingests raw meeting audio or transcripts, performs Persian-adapted transcription via Google Gemini, runs structured **Pydantic AI** agent pipelines for executive summarization, facilitation analysis, and action-item extraction, indexes discussions in a local **ChromaDB** vector store for citation-grounded cross-meeting RAG, and dispatches tasks directly to **Jira**.
+1. **Applied Multimodal AI System (`backend/` & `frontend/`):** A full-stack web application serving separated **English (default: `/en`, LTR)** and **Persian (`/fa`, RTL)** editions. It ingests raw meeting audio or transcripts, performs language-aware Gemini transcription (`POST /api/transcribe?lang=en|fa`), runs structured **Pydantic AI** agent pipelines for executive summarization, facilitation analysis, and action-item extraction, indexes discussions in a local **ChromaDB** vector store for citation-grounded RAG, and dispatches tasks directly to **Jira**.
 2. **Audio & Acoustic Research (`notebooks/`):** Four experimental research studies exploring speech enhancement, acoustic scene analysis (including BEATs transformer representations), audio foundation models, and edge-cloud audio processing architectures.
 
 ---
@@ -128,7 +128,7 @@ Or run each service separately:
 # Terminal 2 — Astro Frontend
 ./scripts/run-frontend.sh
 ```
-Once running, open **http://localhost:4321**.
+Once running, open **http://localhost:4321** (defaults to pure English at `/en`, or visit `/fa` / `?lang=fa` for pure Persian).
 
 ---
 
@@ -154,18 +154,20 @@ The backend includes a modular `pytest` suite (`backend/tests/`) covering schema
 > **Provenance Note:** The unmodified B.Sc. thesis codebase (graduated July 2026) is preserved at tag [`bsc-thesis-v1.0`](../../tree/bsc-thesis-v1.0). The post-graduation extension documented below adds privacy protection, evidence verification, human-in-the-loop oversight, and RAGAS/DeepEval benchmarking on top of the existing FastAPI / SQLite / ChromaDB / Pydantic AI architecture (implemented on branch `research-extension/privacy-rag` and merged to `main`).
 
 ### Added Architecture & Safeguards
-1. **Hybrid Persian–English PII Protection & Pseudonymisation ([`backend/services/privacy.py`](backend/services/privacy.py)):**
+1. **Hybrid Bilingual & International PII Protection ([`backend/services/privacy.py`](backend/services/privacy.py)):**
    - Supports `baseline`, `rule_based`, `llm_based`, and `hybrid` modes across Persian (`۰-۹`) and ASCII digits.
-   - Detects Iranian National IDs (`NATIONAL_ID` with mod-11 checksum verification), phones (`PHONE`), `IBAN`, `CARD`, `EMAIL`, `IP_ADDRESS`, `API_KEY`, Persian/English `PERSON` names, and Persian `ADDRESS` spans while filtering engineering false positives (`KAN-104`, `HTTP 401`, `280ms`, invalid checksum build IDs).
+   - Detects Iranian National IDs (`NATIONAL_ID` with mod-11 checksum verification), Iranian & US/UK/EU phones (`PHONE`), Iranian & EU/UK IBANs (`IBAN`), `CARD`, `EMAIL`, `IP_ADDRESS`, `API_KEY`, Persian/English `PERSON` names, and Persian/English `ADDRESS` spans while filtering engineering false positives (`KAN-104`, `HTTP 401`, `280ms`, capitalized English engineering phrases).
    - Uses a session-scoped reversible `PseudonymVault` before external LLM calls in `ingest_meeting` and `ask_meeting`, plus `POST /api/privacy/scan`.
 2. **Confidence-Aware Evidence Verification & Human Approval Before Jira Actions ([`backend/services/accountability.py`](backend/services/accountability.py)):**
-   - `verify_rag_answer()` scores retrieved evidence coverage on every RAG response, attaches `confidence` + `unsupported_claim_rate`, and triggers explicit low-confidence abstention warnings when support falls below threshold.
+   - `verify_rag_answer()` scores retrieved evidence coverage on every RAG response, attaches `confidence` + `unsupported_claim_rate`, and triggers explicit low-confidence abstention warnings in pure English or Persian.
    - `audit_jira_tasks()` checks transcript grounding confidence, assignee mapping, and PII exposure across extracted tasks; SQLite-backed `ApprovalStore` (`jira_approval_queue`, schema v4) gates uncertain or PII-bearing tasks (`POST /api/meetings/{id}/jira/verify`, `/jira/approvals`, `GET /api/approvals`, `POST /api/approvals/{id}/decide`).
-3. **Frontend Governance UI ([`frontend/src/pages/meeting/[id].astro`](frontend/src/pages/meeting/[id].astro)):**
-   - Adds RAG privacy mode selection, evidence confidence & PII redaction badges, interactive Jira verification (`بررسی شواهد و PII`), and a **Privacy & Governance** (`حریم خصوصی و نظارت`) tab with live PII pseudonymisation preview and human Approve/Reject actions.
-4. **GDPR-Informed Technical Assessment & Research Report:**
+3. **Separated English (Default `/en`) & Persian (`/fa`) Editions + Bilingual Audio Transcription:**
+   - Dedicated SSR route trees (`/en`, `/en/tasks`, `/en/settings`, `/en/meeting/[id]` in LTR and `/fa`, `/fa/tasks`, `/fa/settings`, `/fa/meeting/[id]` in RTL) backed by language-isolated SQLite/Chroma queries (`language = 'en' | 'fa'`) and `POST /api/transcribe?lang=en|fa` in [`backend/services/audio_transcribe.py`](backend/services/audio_transcribe.py).
+   - Shared Astro views in [`frontend/src/components/`](frontend/src/components/) expose RAG privacy mode selection, evidence confidence & PII redaction badges, interactive Jira verification, and a **Privacy & Governance** tab with live PII scanning and Approve/Reject actions.
+4. **GDPR-Informed Technical Assessment & Research Reports:**
    - [`docs/GDPR_TECHNICAL_ASSESSMENT.md`](docs/GDPR_TECHNICAL_ASSESSMENT.md) — Maps architectural safeguards to GDPR Articles 5, 17, 25, 32, and 35 (*technical assessment only, not legal certification*).
-   - [`docs/PRIVACY_UTILITY_RESEARCH_REPORT.md`](docs/PRIVACY_UTILITY_RESEARCH_REPORT.md) — Full experimental writeup on synthetic Persian–English transcripts.
+   - [`docs/PRIVACY_UTILITY_RESEARCH_REPORT.md`](docs/PRIVACY_UTILITY_RESEARCH_REPORT.md) — Privacy–utility benchmark on synthetic code-switched Persian–English transcripts.
+   - [`docs/BILINGUAL_MULTIMODAL_BENCHMARK_REPORT.md`](docs/BILINGUAL_MULTIMODAL_BENCHMARK_REPORT.md) — Controlled Persian vs. English & Text vs. Voice/ASR comparison across 10 paired meetings, 60 queries, and 10 voice recordings (`data/synthetic/audio/`).
 
 ### Summary of Measured Results (`evaluation/`)
 - **Privacy–Utility Trade-off (`evaluation/eval_privacy_utility.py`):**
@@ -175,14 +177,24 @@ The backend includes a modular `pytest` suite (`backend/tests/`) covering schema
   - **`hybrid`:** `PII-F1 = 1.000`, `Leakage = 0.000`, `Recall@1 = 1.000`, `Recall@4 = 1.000`, `MRR = 1.000`, `Utility = 1.000`, `201.8` tokens (`-13.35%`)
 - **RAGAS (`0.4.4`) + DeepEval (`4.3.7`) (`evaluation/eval_ragas_deepeval.py`, offline judge across 15 queries):**
   - `hybrid` drops PII answer leakage from `0.867` to `0.000` while preserving RAGAS `Faithfulness = 1.000` / `ContextRecall = 1.000` / `ContextPrecision = 0.989` and improving RAGAS `AnswerRelevancy` (`0.371 -> 0.402`) and DeepEval `ContextualRelevancy` (`0.232 -> 0.260`).
+- **Bilingual (FA vs. EN) & Multimodal (Text vs. Voice/ASR) Benchmark (`evaluation/eval_bilingual_comparison.py`, 10 paired meetings, 60 queries, 10 synthesized voice files, `hybrid` mode):**
+
+| Slice | ASR WER / CER | PII F1 | Data Leakage | Recall@1 | MRR | Term Utility | RAGAS Faith. / Ctx.Prec. | DeepEval Faith. / Ctx.Rel. | Mean Latency |
+| --- | :---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: | ---: |
+| `fa_text` | — | 0.9851 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 / 1.0000 | 1.0000 / 0.2497 | 2.173 ms |
+| `fa_voice` | 0.1955 / 0.1284 | 0.8788 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 / 1.0000 | 1.0000 / 0.2793 | 1.480 ms |
+| `en_text` | — | 1.0000 | 0.0000 | 0.9600 | 0.9800 | 1.0000 | 1.0000 / 1.0000 | 1.0000 / 0.2534 | 1.232 ms |
+| `en_voice` | 0.0228 / 0.0185 | 0.9706 | 0.0000 | 0.9600 | 0.9800 | 1.0000 | 1.0000 / 1.0000 | 1.0000 / 0.2764 | 0.843 ms |
 
 ```bash
-# Re-run full pytest verification (160 passed, 13 live skipped without paid keys)
+# Re-run full pytest verification (166 passed, 13 live skipped without paid keys)
 GOOGLE_API_KEY=dummy-test-key PYTHONPATH=. .venv/bin/python -m pytest backend/tests -v
 
-# Re-run Privacy-Utility & RAGAS/DeepEval benchmarks
+# Re-run Privacy-Utility, RAGAS/DeepEval, and Bilingual Text/Voice benchmarks
+PYTHONPATH=. .venv/bin/python evaluation/generate_voice_cases.py
 PYTHONPATH=. .venv/bin/python evaluation/eval_privacy_utility.py
 PYTHONPATH=. .venv/bin/python evaluation/eval_ragas_deepeval.py
+PYTHONPATH=. .venv/bin/python evaluation/eval_bilingual_comparison.py
 ```
 
 ---

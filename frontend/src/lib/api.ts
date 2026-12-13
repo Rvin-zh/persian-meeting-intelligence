@@ -252,10 +252,10 @@ export const api = {
         tags: opts?.tags ?? [],
         project_key: opts?.projectKey ?? '',
         privacy_mode: opts?.privacyMode ?? 'hybrid',
-        language: opts?.language ?? 'fa',
+        language: opts?.language ?? 'en',
       }),
     }),
-  transcribeAudio: async (file: Blob, filename = 'recording.webm', lang: 'fa' | 'en' = 'fa') => {
+  transcribeAudio: async (file: Blob, filename = 'recording.webm', lang: 'fa' | 'en' = 'en') => {
     const form = new FormData();
     form.append('file', file, filename);
     const res = await fetch(`${API_BASE}/api/transcribe${buildQuery({ lang })}`, {
@@ -277,7 +277,7 @@ export const api = {
   getFacilitation: (id: string) =>
     request<FacilitationReport>(`/api/meetings/${id}/facilitation`),
   exportUrl: (id: string) => `${API_BASE}/api/meetings/${id}/export`,
-  ask: (id: string, question: string, privacy_mode: PrivacyMode = 'hybrid', language: 'fa' | 'en' = 'fa') =>
+  ask: (id: string, question: string, privacy_mode: PrivacyMode = 'hybrid', language: 'fa' | 'en' = 'en') =>
     request<RagAnswer>(`/api/meetings/${id}/ask`, {
       method: 'POST',
       body: JSON.stringify({ question, privacy_mode, language }),
@@ -287,12 +287,12 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ text, mode }),
     }),
-  jiraVerify: (id: string, lang: 'fa' | 'en' = 'fa') =>
+  jiraVerify: (id: string, lang: 'fa' | 'en' = 'en') =>
     request<{ meeting_id: string; audits: JiraTaskAudit[]; requires_any_approval: boolean }>(
       `/api/meetings/${id}/jira/verify${buildQuery({ lang })}`,
       { method: 'POST' }
     ),
-  requestJiraApproval: (id: string, task_indices?: number[], lang: 'fa' | 'en' = 'fa') =>
+  requestJiraApproval: (id: string, task_indices?: number[], lang: 'fa' | 'en' = 'en') =>
     request<{ queued: ApprovalRequestRecord[] }>(
       `/api/meetings/${id}/jira/approvals${buildQuery({ lang })}`,
       {

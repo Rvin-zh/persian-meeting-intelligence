@@ -16,7 +16,7 @@ export function resolveLang(
   if (cookieVal === 'en' || cookieVal === 'fa') {
     return cookieVal;
   }
-  return 'fa';
+  return 'en';
 }
 
 export function routeFor(lang: Lang, subpath = ''): string {
@@ -25,10 +25,10 @@ export function routeFor(lang: Lang, subpath = ''): string {
 }
 
 export function getClientLang(): Lang {
-  if (typeof document !== 'undefined' && document.documentElement.lang === 'en') {
-    return 'en';
+  if (typeof document !== 'undefined' && document.documentElement.lang === 'fa') {
+    return 'fa';
   }
-  return 'fa';
+  return 'en';
 }
 
 export function meetingTypeLabel(type: MeetingType | string, lang: Lang): string {

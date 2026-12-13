@@ -4,6 +4,7 @@
 
 | تاریخ | تغییر |
 |--------|--------|
+| ۱۴۰۵/۰۹/۲۳ | **Research Extension (Privacy-Aware RAG & Bilingual/Voice Benchmark):** افزودن حفاظت ترکیبی PII (شامل IBAN، تلفن و نشانی بین‌المللی)، صف تأیید انسانی Jira و ارزیابی شواهد، جداسازی کامل نسخه‌های انگلیسی (پیش‌فرض `/en` LTR) و فارسی (`/fa` RTL)، رونویسی صوتی دوزبانه (`POST /api/transcribe?lang=en|fa`)، و بنچمارک ۱۰ جلسه / ۶۰ پرس‌وجو / ۱۰ فایل صوتی (`eval_bilingual_comparison.py`، RAGAS و DeepEval) با ۱۶۶ تست موفق |
 | ۱۴۰۵/۰۹/۰۶ | **گزارش آکادمیک و ارزیابی آفلاین:** افزودن گزارش انگلیسی پروژه پایانی کارشناسی (`docs/paper/`) و بنچمارک بازتولیدپذیر بازیابی و فیلتر small-talk (`evaluation/eval_meeting_rag.py` و `evaluation/eval_results.json`) |
 | ۱۴۰۵/۰۳/۱۹ | **بازساختاری اسناد:** ۵ سند فارسی → ۳ سند فارسی گسترش‌یافته (شرح/پیاده‌سازی/نقشه‌راه+آینده) برای ارائه دانشگاهی؛ ادغام نقشه اسپرینت و قابلیت‌های پیشرفته |
 | ۱۴۰۵/۰۳/۱۶ | **تست facilitation:** schema، agent prompt، API، live Gemini — `test_facilitation.py` |
