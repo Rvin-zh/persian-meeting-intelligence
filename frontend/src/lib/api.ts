@@ -224,7 +224,13 @@ export const api = {
     request<MeetingRecord>(`/api/meetings/synthetic/${id}`, { method: 'POST' }),
   createMeeting: (
     transcript: string,
-    opts?: { title?: string; meetingType?: MeetingType; tags?: string[]; projectKey?: string }
+    opts?: {
+      title?: string;
+      meetingType?: MeetingType;
+      tags?: string[];
+      projectKey?: string;
+      privacyMode?: PrivacyMode;
+    }
   ) =>
     request<MeetingRecord>('/api/meetings', {
       method: 'POST',
@@ -234,6 +240,7 @@ export const api = {
         meeting_type: opts?.meetingType ?? 'general',
         tags: opts?.tags ?? [],
         project_key: opts?.projectKey ?? '',
+        privacy_mode: opts?.privacyMode ?? 'hybrid',
       }),
     }),
   transcribeAudio: async (file: Blob, filename = 'recording.webm') => {
