@@ -91,6 +91,7 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
         <button class="tab" data-tab="tasks" type="button">تسک‌ها ({taskCount})</button>
         <button class="tab" data-tab="rag" type="button">پرسش</button>
         <button class="tab" data-tab="facilitation" type="button">راهنمای جلسه</button>
+        <button class="tab" data-tab="governance" type="button">حریم خصوصی و نظارت</button>
       </div>
 
       <section id="panel-summary" class="card tab-panel">
@@ -162,9 +163,12 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
             </table>
             <div class="jira-panel">
               <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                <button class="btn btn-outline btn-sm" id="btn-jira-verify" type="button">بررسی شواهد و PII</button>
+                <button class="btn btn-outline btn-sm" id="btn-jira-queue" type="button">ثبت در صف تأیید انسانی</button>
                 <button class="btn btn-outline btn-sm" id="btn-preview" type="button">پیش‌نمایش Jira</button>
                 <button class="btn btn-sm" id="btn-jira" type="button">ارسال انتخاب‌شده‌ها</button>
               </div>
+              <div id="jira-audit-box" class="hidden" style="margin-top:0.85rem;"></div>
               <pre id="jira-preview" class="ltr hidden"></pre>
             </div>
           </>
@@ -176,6 +180,14 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
       <section id="panel-rag" class="card tab-panel hidden">
         <h2>پرسش از جلسه</h2>
         <p class="muted">سوال درباره محتوا بپرسید. «سلام» بدون جستجو در transcript پاسخ داده می‌شود.</p>
+        <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin-bottom:0.75rem;">
+          <label for="rag-privacy-mode" class="muted" style="font-size:0.88rem;">حالت حریم خصوصی پیش از ارسال به LLM:</label>
+          <select id="rag-privacy-mode" style="width:auto;min-width:13rem;">
+            <option value="hybrid" selected>ترکیبی + نام مستعار (Hybrid)</option>
+            <option value="rule_based">مبتنی بر قانون (Rule-based)</option>
+            <option value="baseline">بدون پوشش (Baseline)</option>
+          </select>
+        </div>
         <div class="suggest-chips">
           <button type="button" class="chip suggest-q">مهم‌ترین تصمیمات چیست؟</button>
           <button type="button" class="chip suggest-q">deadlineها کی هستند؟</button>
@@ -206,6 +218,24 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
           <h3>پیشنهاد timebox</h3>
           <div id="facilitation-timebox" class="summary-box"></div>
         </div>
+      </section>
+
+      <section id="panel-governance" class="card tab-panel hidden">
+        <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+          <div>
+            <h2>حریم خصوصی (PII) و نظارت انسانی (AI Governance)</h2>
+            <p class="muted">تشخیص ترکیبی داده‌های حساس فارسی–انگلیسی، ناشناس‌سازی پیش از LLM و صف تأیید انسانی Jira</p>
+          </div>
+          <button type="button" class="btn btn-sm" id="btn-run-pii-scan">اسکن و ناشناس‌سازی متن جلسه</button>
+        </div>
+        <div id="governance-transcript-raw" class="hidden">{meeting.transcript as string}</div>
+        <div id="pii-scan-summary" class="summary-box" style="margin-top:0.75rem;">
+          برای مشاهده جزئیات داده‌های حساس شناسایی‌شده، روی دکمه اسکن کلیک کنید یا تب را باز کنید.
+        </div>
+        <pre id="pii-protected-preview" class="summary-box hidden" style="margin-top:0.75rem;white-space:pre-wrap;font-size:0.86rem;"></pre>
+
+        <h3 style="margin-top:1.5rem;">صف تأیید انسانی پیش از ثبت Jira</h3>
+        <div id="approvals-list" style="margin-top:0.65rem;"><p class="muted">در حال بارگذاری صف تأیید…</p></div>
       </section>
     </div>
   )}
@@ -249,6 +279,7 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
         const name = (tab as HTMLElement).dataset.tab ?? 'summary';
         switchTab(name);
         if (name === 'facilitation') loadFacilitation();
+        if (name === 'governance') loadGovernanceTab();
       });
     });
 
@@ -315,6 +346,160 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
         cb.checked = selectAll.checked;
       });
     });
+
+    document.getElementById('btn-jira-verify')?.addEventListener('click', async () => {
+      try {
+        const res = await api.jiraVerify(meetingId);
+        const box = document.getElementById('jira-audit-box');
+        if (!box) return;
+        box.innerHTML = res.audits
+          .map((a) => {
+            const confPct = Math.round(a.confidence * 100);
+            const badgeCls = a.requires_human_approval ? 'badge badge-high' : 'badge badge-low';
+            const badgeText = a.requires_human_approval ? 'نیاز به تأیید انسانی' : 'آماده ارسال خودکار';
+            const piiTag = a.contains_pii
+              ? `<span class="badge badge-high" style="margin-right:0.35rem;">PII: ${escapeHtml(a.pii_types.join(', '))}</span>`
+              : '';
+            const reasonsHtml = a.reasons.length
+              ? `<div class="muted" style="font-size:0.82rem;margin-top:0.25rem;">دلایل: ${escapeHtml(a.reasons.join(' · '))}</div>`
+              : '';
+            return `<div class="summary-box" style="margin-bottom:0.5rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                <strong>${escapeHtml(a.title)}</strong>
+                <div><span class="${badgeCls}">${badgeText}</span>${piiTag}<span class="badge badge-type" style="margin-right:0.35rem;">اطمینان شواهد: ${confPct}%</span></div>
+              </div>
+              ${a.evidence_excerpt ? `<div class="muted" style="font-size:0.82rem;margin-top:0.35rem;">شاهد: «${escapeHtml(a.evidence_excerpt)}»</div>` : ''}
+              ${reasonsHtml}
+            </div>`;
+          })
+          .join('');
+        box.classList.remove('hidden');
+      } catch (e) {
+        showError(String(e));
+      }
+    });
+
+    document.getElementById('btn-jira-queue')?.addEventListener('click', async () => {
+      const indices = getSelectedTaskIndices();
+      if (!indices.length) {
+        showError('حداقل یک تسک انتخاب کنید');
+        return;
+      }
+      try {
+        const res = await api.requestJiraApproval(meetingId, indices);
+        showSuccess(`${res.queued.length} مورد در صف تأیید انسانی ثبت شد`);
+        loadApprovals();
+      } catch (e) {
+        showError(String(e));
+      }
+    });
+
+    async function runPiiScan() {
+      const rawText = document.getElementById('governance-transcript-raw')?.textContent ?? '';
+      const summaryEl = document.getElementById('pii-scan-summary');
+      const previewEl = document.getElementById('pii-protected-preview');
+      if (!rawText || !summaryEl || !previewEl) return;
+      try {
+        const res = await api.privacyScan(rawText, 'hybrid');
+        const counts = Object.entries(res.report.entity_counts)
+          .map(([k, v]) => `<span class="badge badge-medium" style="margin-left:0.35rem;">${escapeHtml(k)}: ${v}</span>`)
+          .join('');
+        summaryEl.innerHTML = `
+          <div><strong>موجودیت‌های حساس شناسایی و ناشناس‌شده:</strong> ${res.report.entities_masked} مورد
+          <span class="badge badge-type" style="margin-right:0.4rem;">حذف خطای کاذب: ${res.report.false_positives_filtered}</span>
+          <span class="badge badge-low" style="margin-right:0.4rem;">زمان: ${res.report.latency_ms} ms</span></div>
+          <div style="margin-top:0.5rem;">${counts || '<span class="muted">داده حساسی یافت نشد.</span>'}</div>
+        `;
+        previewEl.textContent = res.protected_text;
+        previewEl.classList.remove('hidden');
+      } catch (e) {
+        showError(String(e));
+      }
+    }
+
+    async function loadApprovals() {
+      const listEl = document.getElementById('approvals-list');
+      if (!listEl) return;
+      try {
+        const items = await api.listApprovals({ meeting_id: meetingId });
+        if (!items.length) {
+          listEl.innerHTML = '<p class="muted">هنوز درخواستی در صف تأیید ثبت نشده است.</p>';
+          return;
+        }
+        listEl.innerHTML = items
+          .map((item) => {
+            const stCls =
+              item.status === 'approved'
+                ? 'badge badge-type'
+                : item.status === 'rejected'
+                  ? 'badge badge-high'
+                  : 'badge badge-medium';
+            const stLabel =
+              item.status === 'approved' ? 'تأیید شده' : item.status === 'rejected' ? 'رد شده' : 'در انتظار بررسی';
+            const actions =
+              item.status === 'pending'
+                ? `<div style="display:flex;gap:0.4rem;margin-top:0.5rem;">
+                     <button type="button" class="btn btn-sm btn-approve-item" data-id="${escapeHtml(item.id)}">تأیید انسانی</button>
+                     <button type="button" class="btn btn-outline btn-sm btn-reject-item" data-id="${escapeHtml(item.id)}" style="color:var(--danger)">رد کردن</button>
+                   </div>`
+                : `<div class="muted" style="font-size:0.8rem;margin-top:0.35rem;">بررسی‌شده توسط ${escapeHtml(item.reviewer || '—')}${item.jira_key ? ` · ${escapeHtml(item.jira_key)}` : ''}</div>`;
+            return `<div class="summary-box" style="margin-bottom:0.6rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                <strong dir="ltr">${escapeHtml(item.summary)}</strong>
+                <span class="${stCls}">${stLabel}</span>
+              </div>
+              <div class="muted" style="font-size:0.82rem;margin-top:0.3rem;">اطمینان: ${Math.round(item.confidence * 100)}% · دلایل: ${escapeHtml((item.reasons || []).join(' · ') || '—')}</div>
+              ${actions}
+            </div>`;
+          })
+          .join('');
+
+        listEl.querySelectorAll<HTMLButtonElement>('.btn-approve-item').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              await api.decideApproval(btn.dataset.id!, {
+                decision: 'approved',
+                reviewer: 'arvin',
+                dispatch_to_jira: false,
+              });
+              showSuccess('درخواست با نظارت انسانی تأیید شد');
+              loadApprovals();
+            } catch (e) {
+              showError(String(e));
+            }
+          });
+        });
+
+        listEl.querySelectorAll<HTMLButtonElement>('.btn-reject-item').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              await api.decideApproval(btn.dataset.id!, {
+                decision: 'rejected',
+                reviewer: 'arvin',
+                dispatch_to_jira: false,
+              });
+              showSuccess('درخواست رد شد');
+              loadApprovals();
+            } catch (e) {
+              showError(String(e));
+            }
+          });
+        });
+      } catch (e) {
+        listEl.innerHTML = `<p class="muted">${escapeHtml(String(e))}</p>`;
+      }
+    }
+
+    let governanceLoaded = false;
+    function loadGovernanceTab() {
+      if (!governanceLoaded) {
+        governanceLoaded = true;
+        runPiiScan();
+      }
+      loadApprovals();
+    }
+
+    document.getElementById('btn-run-pii-scan')?.addEventListener('click', runPiiScan);
 
     document.getElementById('btn-preview')?.addEventListener('click', async () => {
       try {
@@ -412,9 +597,23 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
       if (!q.trim()) return;
       appendChat('user', escapeHtml(q));
       const askBtn = document.getElementById('ask-btn') as HTMLButtonElement;
+      const modeSelect = document.getElementById('rag-privacy-mode') as HTMLSelectElement | null;
+      const privacyMode = (modeSelect?.value || 'hybrid') as 'hybrid' | 'rule_based' | 'baseline';
       askBtn.disabled = true;
       try {
-        const ans = await api.ask(meetingId, q);
+        const ans = await api.ask(meetingId, q, privacyMode);
+        let metaBadges = '';
+        if (ans.confidence != null || ans.privacy_report) {
+          const confBadge =
+            ans.confidence != null
+              ? `<span class="badge ${ans.abstained ? 'badge-high' : 'badge-type'}">اطمینان شواهد: ${Math.round(ans.confidence * 100)}%${ans.abstained ? ' (هشدار)' : ''}</span>`
+              : '';
+          const privBadge =
+            ans.privacy_report && ans.privacy_report.entities_masked > 0
+              ? `<span class="badge badge-medium" style="margin-right:0.35rem;">پوشش ${ans.privacy_report.entities_masked} PII (${escapeHtml(ans.privacy_report.mode)})</span>`
+              : '';
+          metaBadges = `<div style="margin-top:0.45rem;">${confBadge}${privBadge}</div>`;
+        }
         let footnotes = '';
         if (ans.used_meeting_context && ans.sources?.length) {
           const cites = ans.sources
@@ -427,7 +626,7 @@ const exportUrl = meeting ? `${backendUrl}/api/meetings/${meeting.id}/export` : 
             .join('');
           footnotes = `<div class="cite-footnotes">منابع: ${cites}</div>`;
         }
-        appendChat('assistant', `<p>${escapeHtml(ans.answer)}</p>${footnotes}`);
+        appendChat('assistant', `<p>${escapeHtml(ans.answer)}</p>${metaBadges}${footnotes}`);
       } catch (err) {
         appendChat('error', escapeHtml(String(err)));
       } finally {

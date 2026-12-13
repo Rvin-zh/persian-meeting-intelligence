@@ -1,0 +1,39 @@
+{
+  "benchmark": "ragas_and_deepeval",
+  "judge_mode": "offline-deterministic-judge",
+  "dataset": "data/synthetic/privacy_benchmark_dataset.json",
+  "modes": {
+    "baseline": {
+      "sample_count": 15,
+      "pii_leakage_rate": 0.8667,
+      "ragas": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.3711,
+        "context_precision": 0.9889,
+        "context_recall": 1.0
+      },
+      "deepeval": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 1.0,
+        "contextual_relevancy": 0.2321
+      },
+      "eval_duration_sec": 0.18
+    },
+    "hybrid": {
+      "sample_count": 15,
+      "pii_leakage_rate": 0.0,
+      "ragas": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.4022,
+        "context_precision": 0.9889,
+        "context_recall": 1.0
+      },
+      "deepeval": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 1.0,
+        "contextual_relevancy": 0.2598
+      },
+      "eval_duration_sec": 0.131
+    }
+  }
+}

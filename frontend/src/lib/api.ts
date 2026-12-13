@@ -67,10 +67,86 @@ export interface SpeakerJiraMap {
   jira_display_name: string;
 }
 
+export type PrivacyMode = 'baseline' | 'rule_based' | 'llm_based' | 'hybrid';
+
+export interface PiiEntity {
+  entity_type: string;
+  text: string;
+  start: number;
+  end: number;
+  placeholder?: string;
+  confidence: number;
+  detector: string;
+}
+
+export interface PrivacyReport {
+  mode: PrivacyMode;
+  entities_detected: number;
+  entities_masked: number;
+  false_positives_filtered: number;
+  leakage_count: number;
+  entity_counts: Record<string, number>;
+  entities: PiiEntity[];
+  latency_ms: number;
+}
+
+export interface PrivacyScanResponse {
+  mode: PrivacyMode;
+  protected_text: string;
+  report: PrivacyReport;
+}
+
+export interface EvidenceVerification {
+  confidence: number;
+  supported_claims: number;
+  total_claims: number;
+  unsupported_claim_rate: number;
+  should_abstain: boolean;
+  reason: string;
+  cited_chunk_ids: string[];
+}
+
+export interface JiraTaskAudit {
+  task_index: number;
+  title: string;
+  title_en: string;
+  confidence: number;
+  evidence_excerpt: string;
+  assignee?: string | null;
+  assignee_mapped: boolean;
+  contains_pii: boolean;
+  pii_types: string[];
+  requires_human_approval: boolean;
+  reasons: string[];
+}
+
+export interface ApprovalRequestRecord {
+  id: string;
+  meeting_id: string;
+  task_index: number;
+  summary: string;
+  description: string;
+  priority: string;
+  assignee_account_id?: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  confidence: number;
+  contains_pii: boolean;
+  reasons: string[];
+  reviewer: string;
+  decision_note: string;
+  jira_key?: string | null;
+  created_at: string;
+  decided_at?: string | null;
+}
+
 export interface RagAnswer {
   answer: string;
   sources: { speaker: string; chunk_id: string; excerpt?: string; text?: string }[];
   used_meeting_context?: boolean;
+  confidence?: number | null;
+  abstained?: boolean;
+  verification?: EvidenceVerification | null;
+  privacy_report?: PrivacyReport | null;
 }
 
 export interface JiraPreviewIssue {
@@ -179,10 +255,42 @@ export const api = {
   getFacilitation: (id: string) =>
     request<FacilitationReport>(`/api/meetings/${id}/facilitation`),
   exportUrl: (id: string) => `${API_BASE}/api/meetings/${id}/export`,
-  ask: (id: string, question: string) =>
+  ask: (id: string, question: string, privacy_mode: PrivacyMode = 'hybrid') =>
     request<RagAnswer>(`/api/meetings/${id}/ask`, {
       method: 'POST',
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, privacy_mode }),
+    }),
+  privacyScan: (text: string, mode: PrivacyMode = 'hybrid') =>
+    request<PrivacyScanResponse>('/api/privacy/scan', {
+      method: 'POST',
+      body: JSON.stringify({ text, mode }),
+    }),
+  jiraVerify: (id: string) =>
+    request<{ meeting_id: string; audits: JiraTaskAudit[]; requires_any_approval: boolean }>(
+      `/api/meetings/${id}/jira/verify`,
+      { method: 'POST' }
+    ),
+  requestJiraApproval: (id: string, task_indices?: number[]) =>
+    request<{ queued: ApprovalRequestRecord[] }>(`/api/meetings/${id}/jira/approvals`, {
+      method: 'POST',
+      body: JSON.stringify({ task_indices }),
+    }),
+  listApprovals: (params: { status?: string; meeting_id?: string } = {}) =>
+    request<ApprovalRequestRecord[]>(
+      `/api/approvals${buildQuery({ status: params.status, meeting_id: params.meeting_id })}`
+    ),
+  decideApproval: (
+    approvalId: string,
+    body: {
+      decision: 'approved' | 'rejected';
+      reviewer?: string;
+      note?: string;
+      dispatch_to_jira?: boolean;
+    }
+  ) =>
+    request<ApprovalRequestRecord>(`/api/approvals/${approvalId}/decide`, {
+      method: 'POST',
+      body: JSON.stringify(body),
     }),
   jiraPreview: (id: string) =>
     request<{ issues: JiraPreviewIssue[] }>(`/api/meetings/${id}/jira/preview`, { method: 'POST' }),

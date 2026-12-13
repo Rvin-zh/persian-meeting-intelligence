@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 MEETINGS_DDL = """
 CREATE TABLE IF NOT EXISTS meetings (
@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS meetings (
     decisions_json TEXT NOT NULL DEFAULT '[]',
     tasks_json TEXT NOT NULL DEFAULT '[]',
     created_at TEXT NOT NULL,
-    source TEXT NOT NULL DEFAULT 'upload'
+    source TEXT NOT NULL DEFAULT 'upload',
+    privacy_audit_json TEXT NOT NULL DEFAULT '{}'
 );
 """
 
@@ -49,6 +50,28 @@ CREATE TABLE IF NOT EXISTS speaker_jira_map (
 );
 """
 
+JIRA_APPROVAL_QUEUE_DDL = """
+CREATE TABLE IF NOT EXISTS jira_approval_queue (
+    id TEXT PRIMARY KEY,
+    meeting_id TEXT NOT NULL,
+    task_index INTEGER NOT NULL,
+    summary TEXT NOT NULL,
+    description TEXT NOT NULL,
+    priority TEXT NOT NULL DEFAULT 'Medium',
+    assignee_account_id TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    confidence REAL NOT NULL DEFAULT 0.0,
+    contains_pii INTEGER NOT NULL DEFAULT 0,
+    reasons_json TEXT NOT NULL DEFAULT '[]',
+    reviewer TEXT NOT NULL DEFAULT '',
+    decision_note TEXT NOT NULL DEFAULT '',
+    jira_key TEXT,
+    created_at TEXT NOT NULL,
+    decided_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_approval_meeting ON jira_approval_queue(meeting_id, status);
+"""
+
 
 def _column_names(conn: sqlite3.Connection, table: str) -> set[str]:
     rows = conn.execute(f"PRAGMA table_info({table})").fetchall()
@@ -69,6 +92,10 @@ def migrate_schema(conn: sqlite3.Connection) -> None:
         conn.execute(
             "ALTER TABLE meetings ADD COLUMN project_key TEXT NOT NULL DEFAULT ''"
         )
+    if "privacy_audit_json" not in cols:
+        conn.execute(
+            "ALTER TABLE meetings ADD COLUMN privacy_audit_json TEXT NOT NULL DEFAULT '{}'"
+        )
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_meetings_created_at ON meetings(created_at DESC)"
     )
@@ -78,7 +105,7 @@ def migrate_schema(conn: sqlite3.Connection) -> None:
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_meetings_project ON meetings(project_key)"
     )
-    conn.executescript(FTS_DDL + SPEAKER_MAP_DDL)
+    conn.executescript(FTS_DDL + SPEAKER_MAP_DDL + JIRA_APPROVAL_QUEUE_DDL)
 
 
 def init_db(db_path: Path) -> None:

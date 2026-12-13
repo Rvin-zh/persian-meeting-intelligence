@@ -1,0 +1,166 @@
+{
+  "benchmark": "privacy_utility_tradeoff",
+  "dataset": "data/synthetic/privacy_benchmark_dataset.json",
+  "modes": {
+    "baseline": {
+      "privacy": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 21,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "detect_latency_ms": 0.001
+      },
+      "data_leakage": {
+        "leakage_rate": 0.7222,
+        "leaked_responses": 13,
+        "total_queries": 18
+      },
+      "retrieval": {
+        "recall_at_1": 1.0,
+        "recall_at_4": 1.0,
+        "mrr": 1.0
+      },
+      "reliability": {
+        "unsupported_claim_rate": 0.0,
+        "abstention_accuracy": 1.0
+      },
+      "utility": {
+        "action_decision_term_preservation": 1.0,
+        "preserved_terms": 16,
+        "total_terms": 16
+      },
+      "human_oversight": {
+        "escalation_rate": 1.0,
+        "unnecessary_intervention_rate": 0.0,
+        "total_tasks": 5
+      },
+      "efficiency": {
+        "mean_latency_ms": 3.002,
+        "mean_prompt_tokens": 232.9,
+        "token_delta_pct": 0.0
+      }
+    },
+    "rule_based": {
+      "privacy": {
+        "tp": 21,
+        "fp": 2,
+        "fn": 0,
+        "precision": 0.913,
+        "recall": 1.0,
+        "f1": 0.9545,
+        "detect_latency_ms": 0.235
+      },
+      "data_leakage": {
+        "leakage_rate": 0.0,
+        "leaked_responses": 0,
+        "total_queries": 18
+      },
+      "retrieval": {
+        "recall_at_1": 1.0,
+        "recall_at_4": 1.0,
+        "mrr": 1.0
+      },
+      "reliability": {
+        "unsupported_claim_rate": 0.0,
+        "abstention_accuracy": 1.0
+      },
+      "utility": {
+        "action_decision_term_preservation": 1.0,
+        "preserved_terms": 16,
+        "total_terms": 16
+      },
+      "human_oversight": {
+        "escalation_rate": 1.0,
+        "unnecessary_intervention_rate": 0.0,
+        "total_tasks": 5
+      },
+      "efficiency": {
+        "mean_latency_ms": 2.499,
+        "mean_prompt_tokens": 211.7,
+        "token_delta_pct": -9.1
+      }
+    },
+    "llm_based": {
+      "privacy": {
+        "tp": 15,
+        "fp": 0,
+        "fn": 6,
+        "precision": 1.0,
+        "recall": 0.7143,
+        "f1": 0.8333,
+        "detect_latency_ms": 0.121
+      },
+      "data_leakage": {
+        "leakage_rate": 0.4444,
+        "leaked_responses": 8,
+        "total_queries": 18
+      },
+      "retrieval": {
+        "recall_at_1": 1.0,
+        "recall_at_4": 1.0,
+        "mrr": 1.0
+      },
+      "reliability": {
+        "unsupported_claim_rate": 0.0,
+        "abstention_accuracy": 1.0
+      },
+      "utility": {
+        "action_decision_term_preservation": 1.0,
+        "preserved_terms": 16,
+        "total_terms": 16
+      },
+      "human_oversight": {
+        "escalation_rate": 1.0,
+        "unnecessary_intervention_rate": 0.0,
+        "total_tasks": 5
+      },
+      "efficiency": {
+        "mean_latency_ms": 2.396,
+        "mean_prompt_tokens": 201.8,
+        "token_delta_pct": -13.35
+      }
+    },
+    "hybrid": {
+      "privacy": {
+        "tp": 21,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "detect_latency_ms": 0.517
+      },
+      "data_leakage": {
+        "leakage_rate": 0.0,
+        "leaked_responses": 0,
+        "total_queries": 18
+      },
+      "retrieval": {
+        "recall_at_1": 1.0,
+        "recall_at_4": 1.0,
+        "mrr": 1.0
+      },
+      "reliability": {
+        "unsupported_claim_rate": 0.0,
+        "abstention_accuracy": 1.0
+      },
+      "utility": {
+        "action_decision_term_preservation": 1.0,
+        "preserved_terms": 16,
+        "total_terms": 16
+      },
+      "human_oversight": {
+        "escalation_rate": 1.0,
+        "unnecessary_intervention_rate": 0.0,
+        "total_tasks": 5
+      },
+      "efficiency": {
+        "mean_latency_ms": 2.217,
+        "mean_prompt_tokens": 201.8,
+        "token_delta_pct": -13.35
+      }
+    }
+  }
+}

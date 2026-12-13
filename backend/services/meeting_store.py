@@ -16,6 +16,7 @@ from backend.models.schemas import (
     MeetingRecord,
     MeetingTask,
     MeetingType,
+    PrivacyReport,
     UpdateMeetingRequest,
 )
 from backend.services.database import connect, get_meta, init_db, set_meta
@@ -67,14 +68,20 @@ class MeetingStore:
         meeting_type = record.meeting_type or "general"
         tags_json = json.dumps(record.tags or [], ensure_ascii=False)
         project_key = (record.project_key or "").strip()
+        privacy_audit_json = (
+            record.privacy_report.model_dump_json()
+            if record.privacy_report is not None
+            else "{}"
+        )
         with connect(self.db_path) as conn:
             conn.execute(
                 """
                 INSERT INTO meetings (
                     id, title, transcript, summary, title_en,
                     key_points_json, decisions_json, tasks_json,
-                    created_at, source, meeting_type, tags_json, project_key
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    created_at, source, meeting_type, tags_json, project_key,
+                    privacy_audit_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     title = excluded.title,
                     transcript = excluded.transcript,
@@ -87,7 +94,8 @@ class MeetingStore:
                     source = excluded.source,
                     meeting_type = excluded.meeting_type,
                     tags_json = excluded.tags_json,
-                    project_key = excluded.project_key
+                    project_key = excluded.project_key,
+                    privacy_audit_json = excluded.privacy_audit_json
                 """,
                 (
                     record.id,
@@ -106,6 +114,7 @@ class MeetingStore:
                     meeting_type,
                     tags_json,
                     project_key,
+                    privacy_audit_json,
                 ),
             )
             self._sync_fts(conn, record)
@@ -316,6 +325,14 @@ class MeetingStore:
         )
         tags = json.loads(row["tags_json"]) if "tags_json" in row.keys() else []
         project_key = row["project_key"] if "project_key" in row.keys() else ""
+        privacy_report = None
+        if "privacy_audit_json" in row.keys() and row["privacy_audit_json"]:
+            try:
+                raw_audit = json.loads(row["privacy_audit_json"])
+                if isinstance(raw_audit, dict) and raw_audit:
+                    privacy_report = PrivacyReport.model_validate(raw_audit)
+            except Exception:
+                privacy_report = None
         return MeetingRecord(
             id=row["id"],
             title=row["title"],
@@ -326,6 +343,7 @@ class MeetingStore:
             meeting_type=meeting_type,
             tags=tags,
             project_key=project_key or "",
+            privacy_report=privacy_report,
         )
 
     @staticmethod

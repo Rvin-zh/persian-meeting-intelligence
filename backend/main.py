@@ -13,17 +13,23 @@ from backend.config import (
 )
 from backend.models.schemas import (
     ActionItem,
+    ApprovalDecisionRequest,
+    ApprovalRequestRecord,
     AskRequest,
     CreateMeetingRequest,
     FacilitationReport,
     JiraCreateRequest,
+    JiraTaskAudit,
     MeetingRecord,
     MeetingType,
+    PrivacyScanRequest,
+    PrivacyScanResponse,
     SpeakerJiraMap,
     SpeakerStat,
     TranscribeResponse,
     UpdateMeetingRequest,
 )
+from backend.services.accountability import ApprovalStore, audit_jira_tasks
 from backend.services.assignee_map import AssigneeMapStore
 from backend.services.audio_transcribe import transcribe_audio
 from backend.services.export import meeting_to_markdown
@@ -31,6 +37,7 @@ from backend.services.facilitation import build_facilitation_report
 from backend.services.ingest import ingest_meeting
 from backend.services.jira import create_issues, preview_issues
 from backend.services.meeting_store import MeetingStore
+from backend.services.privacy import protect_text
 from backend.services.stats import speaker_participation
 from backend.services.gemini_errors import http_exception_from_gemini_error
 from backend.services.vector_store import VectorStore
@@ -48,6 +55,7 @@ app.add_middleware(
 meeting_store = MeetingStore(SQLITE_PATH)
 vector_store = VectorStore(CHROMA_DIR)
 assignee_map = AssigneeMapStore(SQLITE_PATH)
+approval_store = ApprovalStore(SQLITE_PATH)
 
 
 @app.get("/api/health")
@@ -127,6 +135,16 @@ async def create_from_synthetic(file_id: str) -> MeetingRecord:
         raise http_exception_from_gemini_error(exc, context="پردازش") from exc
 
 
+@app.post("/api/privacy/scan", response_model=PrivacyScanResponse)
+async def scan_privacy(body: PrivacyScanRequest) -> PrivacyScanResponse:
+    protected, report = protect_text(body.text, mode=body.mode)
+    return PrivacyScanResponse(
+        mode=body.mode,
+        protected_text=protected,
+        report=report,
+    )
+
+
 @app.post("/api/meetings", response_model=MeetingRecord)
 async def create_meeting(body: CreateMeetingRequest) -> MeetingRecord:
     if not body.transcript.strip():
@@ -138,6 +156,7 @@ async def create_meeting(body: CreateMeetingRequest) -> MeetingRecord:
             meeting_type=body.meeting_type,
             tags=body.tags,
             project_key=body.project_key,
+            privacy_mode=body.privacy_mode,
             store=meeting_store,
             vector_store=vector_store,
         )
@@ -214,7 +233,12 @@ async def ask_question(meeting_id: str, body: AskRequest):
     if not body.question.strip():
         raise HTTPException(status_code=400, detail="سوال الزامی است")
     try:
-        answer = await ask_meeting(meeting_id, body.question, vector_store)
+        answer = await ask_meeting(
+            meeting_id,
+            body.question,
+            vector_store,
+            privacy_mode=body.privacy_mode,
+        )
         return answer
     except Exception as exc:
         raise http_exception_from_gemini_error(exc, context="RAG") from exc
@@ -231,6 +255,117 @@ async def jira_preview(meeting_id: str):
         record.analysis.title_en,
     )
     return {"issues": issues}
+
+
+@app.post("/api/meetings/{meeting_id}/jira/verify")
+async def jira_verify(meeting_id: str) -> dict:
+    record = meeting_store.get(meeting_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="جلسه یافت نشد")
+    audits = audit_jira_tasks(
+        record.analysis.tasks,
+        record.transcript,
+        assignee_map.resolve_account_id,
+    )
+    return {
+        "meeting_id": meeting_id,
+        "audits": audits,
+        "requires_any_approval": any(a.requires_human_approval for a in audits),
+    }
+
+
+@app.post("/api/meetings/{meeting_id}/jira/approvals")
+async def request_jira_approvals(
+    meeting_id: str, body: JiraCreateRequest | None = None
+) -> dict:
+    record = meeting_store.get(meeting_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="جلسه یافت نشد")
+
+    issues = preview_issues(
+        record.analysis.tasks,
+        record.title,
+        record.analysis.title_en,
+    )
+    if body and body.task_indices is not None:
+        selected = [issues[i] for i in body.task_indices if 0 <= i < len(issues)]
+    else:
+        selected = issues
+
+    if not selected:
+        raise HTTPException(status_code=400, detail="تسکی برای ثبت درخواست تأیید نیست")
+
+    audits = {
+        a.task_index: a
+        for a in audit_jira_tasks(
+            record.analysis.tasks,
+            record.transcript,
+            assignee_map.resolve_account_id,
+        )
+    }
+    queued: list[ApprovalRequestRecord] = []
+    for issue in selected:
+        task = record.analysis.tasks[issue.task_index]
+        acct = assignee_map.resolve_account_id(task.assignee)
+        queued.append(
+            approval_store.create_request(
+                meeting_id,
+                issue,
+                assignee_account_id=acct,
+                audit=audits.get(issue.task_index),
+            )
+        )
+    return {"queued": queued}
+
+
+@app.get("/api/approvals", response_model=list[ApprovalRequestRecord])
+async def list_approvals(
+    status: str | None = Query(None),
+    meeting_id: str | None = Query(None),
+) -> list[ApprovalRequestRecord]:
+    return approval_store.list_requests(status=status, meeting_id=meeting_id)
+
+
+@app.post("/api/approvals/{approval_id}/decide", response_model=ApprovalRequestRecord)
+async def decide_approval(
+    approval_id: str, body: ApprovalDecisionRequest
+) -> ApprovalRequestRecord:
+    req = approval_store.get_request(approval_id)
+    if not req:
+        raise HTTPException(status_code=404, detail="درخواست تأیید یافت نشد")
+    if req.status != "pending":
+        raise HTTPException(status_code=400, detail="این درخواست قبلاً بررسی شده است")
+
+    jira_key: str | None = None
+    if body.decision == "approved" and body.dispatch_to_jira:
+        from backend.models.schemas import JiraPreviewIssue
+
+        issue = JiraPreviewIssue(
+            summary=req.summary,
+            description=req.description,
+            priority=req.priority,
+            task_index=req.task_index,
+        )
+        try:
+            created = await create_issues([issue], assignee_account_ids=[req.assignee_account_id])
+            if created and created[0].get("key"):
+                jira_key = created[0]["key"]
+                meeting_store.update_task_jira_keys(req.meeting_id, req.task_index, jira_key)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"خطا در Jira: {exc}") from exc
+
+    updated = approval_store.decide(
+        approval_id,
+        body.decision,
+        reviewer=body.reviewer,
+        note=body.note,
+        jira_key=jira_key,
+    )
+    if not updated:
+        raise HTTPException(status_code=404, detail="درخواست تأیید یافت نشد")
+    return updated
 
 
 @app.post("/api/meetings/{meeting_id}/jira/create")
@@ -252,6 +387,36 @@ async def jira_create(meeting_id: str, body: JiraCreateRequest | None = None):
     if not selected:
         raise HTTPException(status_code=400, detail="تسکی برای ارسال نیست")
 
+    queued_for_approval: list[ApprovalRequestRecord] = []
+    if body and body.require_approval:
+        audits = {
+            a.task_index: a
+            for a in audit_jira_tasks(
+                record.analysis.tasks,
+                record.transcript,
+                assignee_map.resolve_account_id,
+            )
+        }
+        auto_send = []
+        for issue in selected:
+            audit = audits.get(issue.task_index)
+            if audit and audit.requires_human_approval:
+                task = record.analysis.tasks[issue.task_index]
+                acct = assignee_map.resolve_account_id(task.assignee)
+                queued_for_approval.append(
+                    approval_store.create_request(
+                        meeting_id,
+                        issue,
+                        assignee_account_id=acct,
+                        audit=audit,
+                    )
+                )
+            else:
+                auto_send.append(issue)
+        selected = auto_send
+        if not selected:
+            return {"created": [], "queued_for_approval": queued_for_approval}
+
     assignee_ids = [
         assignee_map.resolve_account_id(
             record.analysis.tasks[issue.task_index].assignee
@@ -266,7 +431,10 @@ async def jira_create(meeting_id: str, body: JiraCreateRequest | None = None):
             key = item.get("key")
             if idx is not None and key:
                 meeting_store.update_task_jira_keys(meeting_id, idx, key)
-        return {"created": created}
+        payload: dict[str, object] = {"created": created}
+        if queued_for_approval:
+            payload["queued_for_approval"] = queued_for_approval
+        return payload
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:

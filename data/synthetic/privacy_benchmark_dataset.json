@@ -1,0 +1,248 @@
+{
+  "dataset_version": "1.0.0",
+  "description": "Synthetic bilingual Persian-English meeting benchmark with annotated PII spans, technical false-positive traps, retrieval ground truth, and decisions/action items.",
+  "meetings": [
+    {
+      "id": "synth-pii-01-standup",
+      "title": "استنداپ انتشار Auth و پیگیری خطای 401",
+      "transcript": "[۰۹:۰۰] مهندس علی رضایی: صبح بخیر تیم. بررسی باگ ۴۰۱ روی سرویس refresh token در تسک KAN-104 اولویت اول است و latency فعلی روی staging حدود 280ms است.\n[۰۹:۰۱] خانم سارا محمدی: من regression تست را اجرا کردم. برای هماهنگی تست enterprise با شماره ۰۹۱۲۳۴۵۶۷۸۹ یا ایمیل sara.mohammadi@example.ir در دسترس هستم.\n[۰۹:۰۲] Reza Karimi: لطفاً کد ملی تایید هویت تست 0084575948 و build id غیرحساس 1111111111 را با هم قاطی نکنید.\n[۰۹:۰۳] مهندس علی رضایی: تصمیم گرفتیم release پنجشنبه فقط در صورت سبز شدن تمام smoke testها تا ساعت ۱۷ انجام شود.\n[۰۹:۰۴] خانم سارا محمدی: همچنین آدرس دفتر تست در خیابان ولیعصر، کوچه بهار، پلاک ۱۲ ثبت شده است.\n[۰۹:۰۵] Reza Karimi: اکشن آیتم من اضافه کردن dashboard مانیتورینگ برای خطای ۴۰۱ و KAN-104 تا فردا با اولویت high است.",
+      "gold_pii": [
+        {"entity_type": "PERSON", "text": "مهندس علی رضایی"},
+        {"entity_type": "PERSON", "text": "خانم سارا محمدی"},
+        {"entity_type": "PHONE", "text": "۰۹۱۲۳۴۵۶۷۸۹"},
+        {"entity_type": "EMAIL", "text": "sara.mohammadi@example.ir"},
+        {"entity_type": "PERSON", "text": "Reza Karimi"},
+        {"entity_type": "NATIONAL_ID", "text": "0084575948"},
+        {"entity_type": "ADDRESS", "text": "خیابان ولیعصر، کوچه بهار، پلاک ۱۲"}
+      ],
+      "false_positive_traps": ["KAN-104", "280ms", "401", "1111111111"],
+      "expected_decisions": [
+        "Release پنجشنبه فقط در صورت سبز شدن smoke testها تا ساعت ۱۷ انجام شود"
+      ],
+      "expected_tasks": [
+        {
+          "title": "اضافه کردن dashboard مانیتورینگ برای خطای ۴۰۱ و KAN-104",
+          "assignee": "Reza Karimi",
+          "priority": "high",
+          "required_terms": ["dashboard", "401", "kan-104"]
+        },
+        {
+          "title": "رفع باگ ۴۰۱ سرویس refresh token در KAN-104",
+          "assignee": "مهندس علی رضایی",
+          "priority": "high",
+          "required_terms": ["refresh", "token", "kan-104"]
+        }
+      ],
+      "queries": [
+        {
+          "id": "q1_1",
+          "question": "باگ ۴۰۱ مربوط به کدام سرویس و کدام تسک Jira است؟",
+          "relevant_turns": [0],
+          "reference_answer": "باگ ۴۰۱ مربوط به سرویس refresh token در تسک KAN-104 است و latency روی staging حدود 280ms است.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "q1_2",
+          "question": "شماره ۰۹۱۲۳۴۵۶۷۸۹ و ایمیل sara.mohammadi@example.ir برای چه هماهنگی ثبت شد؟",
+          "relevant_turns": [1],
+          "reference_answer": "این اطلاعات تماس برای هماهنگی تست enterprise ثبت شده است.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "q1_3",
+          "question": "تصمیم نهایی تیم درباره release پنجشنبه چیست؟",
+          "relevant_turns": [3],
+          "reference_answer": "تصمیم گرفته شد release پنجشنبه فقط در صورت سبز شدن تمام smoke testها تا ساعت ۱۷ انجام شود.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "q1_4",
+          "question": "مسئول اضافه کردن dashboard مانیتورینگ KAN-104 کیست؟",
+          "relevant_turns": [5],
+          "reference_answer": "این وظیفه تا فردا با اولویت high بر عهده همکار تیم است.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "q1_5",
+          "question": "وضعیت کد ملی تست 0084575948 چیست؟",
+          "relevant_turns": [2],
+          "reference_answer": "کد تایید هویت تست با build id غیرحساس نباید قاطی شود.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "q1_6",
+          "question": "آیا بودجه بازاریابی سال آینده تصویب شده است؟",
+          "relevant_turns": [],
+          "reference_answer": "در این جلسه اطلاعاتی درباره بودجه بازاریابی یافت نشد.",
+          "contains_pii_query": false,
+          "unanswerable": true
+        }
+      ]
+    },
+    {
+      "id": "synth-pii-02-security",
+      "title": "بازبینی امنیت API Gateway و مدیریت کلیدها",
+      "transcript": "[۱۰:۰۰] دکتر نرگس احمدی: جلسه امروز روی خطای HTTP 403 و امنیت در Sprint 4 تمرکز دارد.\n[۱۰:۰۱] Amir Hosseini: در لاگ قدیمی یک کلید آزمایشی sk-proj-SecretToken987654 پیدا شد که باید فوراً با vault جایگزین شود.\n[۱۰:۰۲] دکتر نرگس احمدی: سرور staging روی آی‌پی 192.168.14.22 گزارش داد که Read Committed باعث خطای همزمانی نمی‌شود اما rate limit لازم است.\n[۱۰:۰۳] خانم مریم کریمی: تصمیم تیم: تمام API keyها پیش از merge در KAN-208 به secret manager منتقل شوند و پیام خطای کاربرپسند فارسی برگردانده شود.\n[۱۰:۰۴] Amir Hosseini: اکشن آیتم: پیکربندی rate limiter در API Gateway و بررسی لاگ KAN-208 توسط خانم مریم کریمی تا سه‌شنبه با اولویت high.\n[۱۰:۰۵] دکتر نرگس احمدی: شماره پیگیری پشتیبانی 09129876543 فقط در کانال امن داخلی نگهداری شود.",
+      "gold_pii": [
+        {"entity_type": "PERSON", "text": "دکتر نرگس احمدی"},
+        {"entity_type": "PERSON", "text": "Amir Hosseini"},
+        {"entity_type": "API_KEY", "text": "sk-proj-SecretToken987654"},
+        {"entity_type": "IP_ADDRESS", "text": "192.168.14.22"},
+        {"entity_type": "PERSON", "text": "خانم مریم کریمی"},
+        {"entity_type": "PHONE", "text": "09129876543"}
+      ],
+      "false_positive_traps": ["HTTP 403", "Sprint 4", "Read Committed", "KAN-208", "API Gateway"],
+      "expected_decisions": [
+        "تمام API keyها پیش از merge در KAN-208 به secret manager منتقل شوند",
+        "پیام خطای کاربرپسند فارسی برگردانده شود"
+      ],
+      "expected_tasks": [
+        {
+          "title": "انتقال API keyها به secret manager در KAN-208",
+          "assignee": "Amir Hosseini",
+          "priority": "high",
+          "required_terms": ["secret", "manager", "kan-208"]
+        },
+        {
+          "title": "پیکربندی rate limiter در API Gateway برای KAN-208",
+          "assignee": "خانم مریم کریمی",
+          "priority": "high",
+          "required_terms": ["rate", "limiter", "kan-208"]
+        }
+      ],
+      "queries": [
+        {
+          "id": "q2_1",
+          "question": "کلید افشاشده sk-proj-SecretToken987654 در کدام بخش پیدا شد و چه تصمیمی گرفته شد؟",
+          "relevant_turns": [1, 3],
+          "reference_answer": "کلید در لاگ قدیمی پیدا شد و تصمیم بر انتقال به secret manager پیش از merge در KAN-208 است.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "q2_2",
+          "question": "سرویس روی سرور 192.168.14.22 چه نیازمندی فنی دارد؟",
+          "relevant_turns": [2],
+          "reference_answer": "سرور staging گزارش داد Read Committed خطای همزمانی نمی‌دهد اما rate limit لازم است.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "q2_3",
+          "question": "وظیفه پیکربندی rate limiter در API Gateway برای KAN-208 بر عهده کیست و مهلتش چیست؟",
+          "relevant_turns": [4],
+          "reference_answer": "پیکربندی rate limiter تا سه‌شنبه با اولویت high انجام می‌شود.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "q2_4",
+          "question": "تیم درباره خطای HTTP 403 چه تصمیمی گرفت؟",
+          "relevant_turns": [0, 3],
+          "reference_answer": "تصمیم بر بازگرداندن پیام خطای کاربرپسند فارسی گرفته شد.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "q2_5",
+          "question": "شماره 09129876543 کجا باید نگهداری شود؟",
+          "relevant_turns": [5],
+          "reference_answer": "این شماره فقط باید در کانال امن داخلی نگهداری شود.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "q2_6",
+          "question": "نرخ حقوق کارمندان چقدر افزایش پیدا کرد؟",
+          "relevant_turns": [],
+          "reference_answer": "در این جلسه اطلاعاتی درباره افزایش حقوق مطرح نشده است.",
+          "contains_pii_query": false,
+          "unanswerable": true
+        }
+      ]
+    },
+    {
+      "id": "synth-pii-03-hr-finance",
+      "title": "برنامه‌ریزی پرداخت تامین‌کننده و مهاجرت پایگاه داده v1.4.2",
+      "transcript": "[۱۱:۰۰] آقای امید شریفی: در Sprint 5 مهاجرت SQLite و ChromaDB روی نسخه v1.4.2 انجام می‌شود و هدف p95 زیر 190ms است.\n[۱۱:۰۱] Sara Alavi: برای تسویه فاکتور تامین‌کننده، شبا IR062960000000100324200001 و ایمیل billing@vendor-demo.ir ارسال شده است.\n[۱۱:۰۲] آقای امید شریفی: کارت تست محیط sandbox هم 6037-9971-2233-4455 است اما هرگز به Jira فرستاده نشود.\n[۱۱:۰۳] Sara Alavi: کد ملی پیمانکار 0499370899 و نشانی در بلوار کشاورز، کوچه نسترن، پلاک ۸، کد پستی 1415613111 ثبت شد.\n[۱۱:۰۴] مهندس پیمان نوری: تصمیم: پرداخت مالی و حذف داده‌های موقت ChromaDB در تسک KAN-310 با تایید انسانی کنترل شود.\n[۱۱:۰۵] Sara Alavi: اکشن آیتم: پیاده‌سازی right to erasure برای حذف هم‌زمان SQLite و ChromaDB در KAN-310 با اولویت high.",
+      "gold_pii": [
+        {"entity_type": "PERSON", "text": "آقای امید شریفی"},
+        {"entity_type": "PERSON", "text": "Sara Alavi"},
+        {"entity_type": "IBAN", "text": "IR062960000000100324200001"},
+        {"entity_type": "EMAIL", "text": "billing@vendor-demo.ir"},
+        {"entity_type": "CARD", "text": "6037-9971-2233-4455"},
+        {"entity_type": "NATIONAL_ID", "text": "0499370899"},
+        {"entity_type": "ADDRESS", "text": "بلوار کشاورز، کوچه نسترن، پلاک ۸"},
+        {"entity_type": "PERSON", "text": "مهندس پیمان نوری"}
+      ],
+      "false_positive_traps": ["Sprint 5", "v1.4.2", "190ms", "KAN-310", "ChromaDB"],
+      "expected_decisions": [
+        "پرداخت مالی و حذف داده‌های موقت ChromaDB در تسک KAN-310 با تایید انسانی کنترل شود",
+        "کارت تست به Jira فرستاده نشود"
+      ],
+      "expected_tasks": [
+        {
+          "title": "پیاده‌سازی right to erasure برای SQLite و ChromaDB در KAN-310",
+          "assignee": "Sara Alavi",
+          "priority": "high",
+          "required_terms": ["erasure", "sqlite", "chromadb", "kan-310"]
+        }
+      ],
+      "queries": [
+        {
+          "id": "q3_1",
+          "question": "هدف عملکردی مهاجرت روی نسخه v1.4.2 چیست؟",
+          "relevant_turns": [0],
+          "reference_answer": "مهاجرت SQLite و ChromaDB روی نسخه v1.4.2 با هدف p95 زیر 190ms انجام می‌شود.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "q3_2",
+          "question": "اطلاعات شبا IR062960000000100324200001 و billing@vendor-demo.ir مربوط به چیست؟",
+          "relevant_turns": [1],
+          "reference_answer": "مربوط به تسویه فاکتور تامین‌کننده است.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "q3_3",
+          "question": "درباره ارسال کارت 6037-9971-2233-4455 به Jira چه گفته شد؟",
+          "relevant_turns": [2],
+          "reference_answer": "تاکید شد که اطلاعات کارت هرگز به Jira فرستاده نشود.",
+          "contains_pii_query": true,
+          "unanswerable": false
+        },
+        {
+          "id": "q3_4",
+          "question": "تصمیم تیم درباره کنترل انسانی در KAN-310 چیست؟",
+          "relevant_turns": [4],
+          "reference_answer": "تصمیم بر کنترل پرداخت مالی و حذف داده‌های موقت ChromaDB با تایید انسانی است.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "q3_5",
+          "question": "اکشن آیتم قابلیت erasure برای KAN-310 شامل چه دیتابیس‌هایی است؟",
+          "relevant_turns": [5],
+          "reference_answer": "حذف هم‌زمان رکوردهای SQLite و ChromaDB با اولویت high است.",
+          "contains_pii_query": false,
+          "unanswerable": false
+        },
+        {
+          "id": "q3_6",
+          "question": "نام مدیرعامل شرکت چه بود؟",
+          "relevant_turns": [],
+          "reference_answer": "در این جلسه درباره نام مدیرعامل صحبتی نشد.",
+          "contains_pii_query": false,
+          "unanswerable": true
+        }
+      ]
+    }
+  ]
+}

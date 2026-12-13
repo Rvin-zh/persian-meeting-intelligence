@@ -1,12 +1,14 @@
 from backend.agents.analysis import analyze_transcript
 from backend.config import CHROMA_DIR, SQLITE_PATH
 from backend.models.schemas import (
-    CreateMeetingRequest,
     MeetingAnalysis,
     MeetingRecord,
     MeetingType,
+    PrivacyMode,
+    PrivacyReport,
 )
 from backend.services.meeting_store import MeetingStore
+from backend.services.privacy import PseudonymVault, protect_text
 from backend.services.transcript import (
     chunk_transcript,
     format_transcript,
@@ -23,6 +25,7 @@ async def ingest_meeting(
     meeting_type: MeetingType = "general",
     tags: list[str] | None = None,
     project_key: str = "",
+    privacy_mode: PrivacyMode = "baseline",
     store: MeetingStore | None = None,
     vector_store: VectorStore | None = None,
 ) -> MeetingRecord:
@@ -34,12 +37,23 @@ async def ingest_meeting(
         raise ValueError("transcript خالی یا نامعتبر است")
 
     formatted = format_transcript(turns)
-    analysis: MeetingAnalysis = await analyze_transcript(formatted, meeting_type)
+    privacy_report: PrivacyReport | None = None
+    transcript_for_llm = formatted
+    if privacy_mode != "baseline":
+        vault = PseudonymVault()
+        transcript_for_llm, privacy_report = protect_text(
+            formatted, mode=privacy_mode, vault=vault
+        )
+
+    analysis: MeetingAnalysis = await analyze_transcript(transcript_for_llm, meeting_type)
     if title:
         analysis.title = title
 
     meeting_id = MeetingStore.new_id()
-    chunks = chunk_transcript(turns)
+    turns_for_index = (
+        parse_transcript(transcript_for_llm) if privacy_mode != "baseline" else turns
+    )
+    chunks = chunk_transcript(turns_for_index or turns)
     await vectors.index_meeting(meeting_id, chunks)
 
     record = MeetingRecord(
@@ -52,6 +66,7 @@ async def ingest_meeting(
         meeting_type=meeting_type,
         tags=tags or [],
         project_key=project_key.strip(),
+        privacy_report=privacy_report,
     )
     meeting_store.save(record)
     return record
