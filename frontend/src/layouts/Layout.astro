@@ -1,21 +1,22 @@
 ---
-import { LANG_COOKIE, resolveLang, t, type Lang } from '../lib/i18n';
+import { routeFor, t, type Lang } from '../lib/i18n';
 
 interface Props {
   title?: string;
-  lang?: Lang;
+  lang: Lang;
+  routePath?: string;
 }
-const resolvedLang = Astro.props.lang ?? resolveLang(Astro.url, Astro.cookies);
-const qpLang = Astro.url.searchParams.get('lang');
-if (qpLang === 'en' || qpLang === 'fa') {
-  Astro.cookies.set(LANG_COOKIE, qpLang, { path: '/', maxAge: 60 * 60 * 24 * 365 });
-}
-const ui = t(resolvedLang);
+const { lang, routePath = '' } = Astro.props;
+const ui = t(lang);
 const { title = ui.brand } = Astro.props;
-const dir = resolvedLang === 'en' ? 'ltr' : 'rtl';
+const dir = lang === 'en' ? 'ltr' : 'rtl';
+const otherLang: Lang = lang === 'en' ? 'fa' : 'en';
+const alternateHref = routePath.startsWith('/meeting/')
+  ? routeFor(otherLang)
+  : routeFor(otherLang, routePath);
 ---
 <!DOCTYPE html>
-<html lang={resolvedLang} dir={dir}>
+<html lang={lang} dir={dir}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -29,17 +30,17 @@ const dir = resolvedLang === 'en' ? 'ltr' : 'rtl';
   </head>
   <body>
     <header class="site-header">
-      <a href="/" class="brand">
+      <a href={routeFor(lang)} class="brand">
         <span class="brand-icon" aria-hidden="true">◇</span>
         {ui.brand}
       </a>
       <nav>
-        <a href="/">{ui.navHome}</a>
-        <a href="/tasks">{ui.navTasks}</a>
-        <a href="/settings">{ui.navSettings}</a>
-        <button id="lang-toggle" type="button" class="lang-toggle" data-next-lang={resolvedLang === 'en' ? 'fa' : 'en'}>
+        <a href={routeFor(lang)}>{ui.navHome}</a>
+        <a href={routeFor(lang, '/tasks')}>{ui.navTasks}</a>
+        <a href={routeFor(lang, '/settings')}>{ui.navSettings}</a>
+        <a id="lang-toggle" class="lang-toggle" href={alternateHref} hreflang={otherLang}>
           {ui.switchLangLabel}
-        </button>
+        </a>
       </nav>
     </header>
     <main class="container">
@@ -48,14 +49,5 @@ const dir = resolvedLang === 'en' ? 'ltr' : 'rtl';
     <footer class="site-footer">
       {ui.footerText}
     </footer>
-    <script>
-      document.getElementById('lang-toggle')?.addEventListener('click', (ev) => {
-        const nextLang = (ev.currentTarget as HTMLButtonElement).dataset.nextLang || 'en';
-        document.cookie = `pmi_lang=${nextLang}; path=/; max-age=31536000; SameSite=Lax`;
-        const u = new URL(window.location.href);
-        u.searchParams.delete('lang');
-        window.location.href = u.toString();
-      });
-    </script>
   </body>
 </html>

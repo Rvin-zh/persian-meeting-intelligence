@@ -1,0 +1,130 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { t, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const ui = t(lang);
+---
+<Layout title={ui.settingsTitle} lang={lang} routePath="/settings">
+  <div id="settings-app" data-lang={lang}>
+    <section class="hero" style="padding-top:1rem">
+      <h1>{ui.settingsHeading}</h1>
+      <p>{ui.settingsSub}</p>
+    </section>
+
+    <div id="health" class="card"></div>
+
+    <section class="card">
+      <h2>{ui.assigneeMapHeading}</h2>
+      <p class="muted">{ui.assigneeMapHint}</p>
+      <form id="map-form" class="grid-2" style="margin-top:1rem">
+        <div>
+          <label for="speaker-name">{ui.speakerName}</label>
+          <input id="speaker-name" type="text" placeholder={lang === 'en' ? 'Sara' : 'سارا'} required />
+        </div>
+        <div>
+          <label for="jira-account">{ui.jiraAccountId}</label>
+          <input id="jira-account" type="text" dir="ltr" placeholder="712020:..." required />
+        </div>
+        <div style="grid-column:1/-1">
+          <label for="jira-display">{ui.displayNameOpt}</label>
+          <input id="jira-display" type="text" dir="ltr" placeholder="Sara M." />
+        </div>
+        <button type="submit" class="btn btn-sm">{ui.saveMapping}</button>
+      </form>
+      <div id="map-list" class="map-table"></div>
+    </section>
+
+    <section class="card">
+      <h2>{ui.envVarsHeading}</h2>
+      <pre dir="ltr" style="background:#0f172a;padding:1.25rem;border-radius:10px;overflow:auto;font-size:0.85rem;border:1px solid var(--border)"><code>GOOGLE_API_KEY=...
+GEMINI_MODEL=google:gemini-3.5-flash
+MAX_AUDIO_BYTES=20971520
+JIRA_SITE_URL=https://your.atlassian.net
+JIRA_PROJECT_KEY=KAN
+JIRA_EMAIL=...
+JIRA_API_TOKEN=...</code></pre>
+    </section>
+
+    <section class="card">
+      <h2>{ui.localRunHeading}</h2>
+      <ul class="point-list">
+        <li><code dir="ltr">./scripts/run-backend.sh</code></li>
+        <li><code dir="ltr">./scripts/run-frontend.sh</code></li>
+        <li><code dir="ltr">{`http://localhost:4321/${lang}`}</code></li>
+      </ul>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { api, escapeHtml } from '../lib/api';
+  import { t, type Lang } from '../lib/i18n';
+
+  const appEl = document.getElementById('settings-app');
+  const lang: Lang = appEl?.dataset.lang === 'en' ? 'en' : 'fa';
+  const ui = t(lang);
+
+  const healthEl = document.getElementById('health')!;
+  const mapList = document.getElementById('map-list')!;
+
+  api.health().then((h) => {
+    healthEl.innerHTML = `
+      <h2>${ui.serviceStatus}</h2>
+      <div class="status-pills" style="justify-content:flex-start;margin-top:0.75rem">
+        <span class="pill ok">API ${h.status}</span>
+        <span class="pill ${h.google_api ? 'ok' : 'warn'}">Google ${h.google_api ? '✓' : '✗'}</span>
+        <span class="pill ${h.jira_configured ? 'ok' : 'warn'}">Jira ${h.jira_configured ? '✓' : '✗'}</span>
+      </div>
+      <p class="muted" style="margin-top:1rem" dir="ltr">${h.database ?? ''}</p>`;
+  }).catch(() => {
+    healthEl.innerHTML = `<div class="alert alert-error">${ui.backendOffline}</div>`;
+  });
+
+  async function loadMap() {
+    try {
+      const rows = await api.listAssigneeMap();
+      if (!rows.length) {
+        mapList.innerHTML = `<p class="muted">${ui.noMappings}</p>`;
+        return;
+      }
+      mapList.innerHTML = `
+        <table class="task-table">
+          <thead><tr><th>${ui.speakerName}</th><th>accountId</th><th></th></tr></thead>
+          <tbody>
+            ${rows.map((r) => `
+              <tr>
+                <td>${escapeHtml(r.speaker_name)}</td>
+                <td dir="ltr"><code>${escapeHtml(r.jira_account_id)}</code></td>
+                <td><button type="button" class="btn btn-ghost btn-sm map-del" data-name="${escapeHtml(r.speaker_name)}">${ui.deleteBtn}</button></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+      mapList.querySelectorAll('.map-del').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const name = (btn as HTMLButtonElement).dataset.name!;
+          await api.deleteAssigneeMap(name);
+          loadMap();
+        });
+      });
+    } catch {
+      mapList.innerHTML = `<p class="muted">${ui.loadError}</p>`;
+    }
+  }
+
+  document.getElementById('map-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await api.upsertAssigneeMap({
+      speaker_name: (document.getElementById('speaker-name') as HTMLInputElement).value,
+      jira_account_id: (document.getElementById('jira-account') as HTMLInputElement).value,
+      jira_display_name: (document.getElementById('jira-display') as HTMLInputElement).value,
+    });
+    (document.getElementById('map-form') as HTMLFormElement).reset();
+    loadMap();
+  });
+
+  loadMap();
+</script>

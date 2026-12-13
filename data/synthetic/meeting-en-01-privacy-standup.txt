@@ -1,0 +1,5 @@
+[09:00] Alice Bennett: Good morning everyone. Today we are reviewing the API Gateway 401 refresh-token regression on KAN-402 where staging p99 latency reached 240ms.
+[09:01] David Chen: For enterprise testing, contacts are +989123456789 and david.chen@example.org. Never commit test secret sk-proj-DemoSecretKey778899 into tickets.
+[09:02] Alice Bennett: Team decision: move all API secrets to KMS before Thursday release and require human approval on any Jira issue containing contact fields.
+[09:03] David Chen: Action item: Add monitoring alerts for HTTP 401 spikes on KAN-402 by Wednesday with high priority.
+[09:04] Sophia Patel: Action item: Coordinate UAT sign-off with david.chen@example.org after human privacy review.

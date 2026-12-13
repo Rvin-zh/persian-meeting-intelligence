@@ -1,0 +1,17 @@
+---
+import MeetingDetailView from '../../../components/MeetingDetailView.astro';
+import { loadMeetingForPage } from '../../../lib/meetingPage';
+
+export const prerender = false;
+
+const result = await loadMeetingForPage(Astro.params.id, 'fa');
+if (result.redirectTo) {
+  return Astro.redirect(result.redirectTo);
+}
+---
+<MeetingDetailView
+  lang="fa"
+  meeting={result.meeting}
+  loadError={result.loadError}
+  backendUrl={result.backendUrl}
+/>

@@ -12,6 +12,7 @@ from uuid import uuid4
 from backend.config import MEETINGS_DIR, SQLITE_PATH, SYNTHETIC_DIR
 from backend.models.schemas import (
     ActionItem,
+    AppLang,
     MeetingAnalysis,
     MeetingRecord,
     MeetingTask,
@@ -68,6 +69,7 @@ class MeetingStore:
         meeting_type = record.meeting_type or "general"
         tags_json = json.dumps(record.tags or [], ensure_ascii=False)
         project_key = (record.project_key or "").strip()
+        language = record.language or "fa"
         privacy_audit_json = (
             record.privacy_report.model_dump_json()
             if record.privacy_report is not None
@@ -80,8 +82,8 @@ class MeetingStore:
                     id, title, transcript, summary, title_en,
                     key_points_json, decisions_json, tasks_json,
                     created_at, source, meeting_type, tags_json, project_key,
-                    privacy_audit_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    language, privacy_audit_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     title = excluded.title,
                     transcript = excluded.transcript,
@@ -95,6 +97,7 @@ class MeetingStore:
                     meeting_type = excluded.meeting_type,
                     tags_json = excluded.tags_json,
                     project_key = excluded.project_key,
+                    language = excluded.language,
                     privacy_audit_json = excluded.privacy_audit_json
                 """,
                 (
@@ -114,6 +117,7 @@ class MeetingStore:
                     meeting_type,
                     tags_json,
                     project_key,
+                    language,
                     privacy_audit_json,
                 ),
             )
@@ -136,6 +140,7 @@ class MeetingStore:
         meeting_type: MeetingType | None = None,
         project_key: str | None = None,
         tag: str | None = None,
+        language: AppLang | None = None,
     ) -> list[MeetingRecord]:
         sql = "SELECT * FROM meetings WHERE 1=1"
         params: list[object] = []
@@ -148,6 +153,9 @@ class MeetingStore:
         if tag:
             sql += " AND tags_json LIKE ?"
             params.append(f'%"{tag.strip()}"%')
+        if language:
+            sql += " AND language = ?"
+            params.append(language)
         sql += " ORDER BY created_at DESC"
         with connect(self.db_path) as conn:
             rows = conn.execute(sql, params).fetchall()
@@ -161,11 +169,15 @@ class MeetingStore:
         meeting_type: MeetingType | None = None,
         project_key: str | None = None,
         tag: str | None = None,
+        language: AppLang | None = None,
     ) -> list[MeetingRecord]:
         q = query.strip()
         if not q:
             return self.list_all(
-                meeting_type=meeting_type, project_key=project_key, tag=tag
+                meeting_type=meeting_type,
+                project_key=project_key,
+                tag=tag,
+                language=language,
             )[:limit]
         fts_q = _fts_query(q)
         if not fts_q:
@@ -197,7 +209,7 @@ class MeetingStore:
                     (pattern, pattern, limit * 3),
                 ).fetchall()
         records = [self._row_to_record(row) for row in rows]
-        return self._apply_filters(records, meeting_type, project_key, tag)[:limit]
+        return self._apply_filters(records, meeting_type, project_key, tag, language)[:limit]
 
     @staticmethod
     def _apply_filters(
@@ -205,6 +217,7 @@ class MeetingStore:
         meeting_type: MeetingType | None,
         project_key: str | None,
         tag: str | None,
+        language: AppLang | None = None,
     ) -> list[MeetingRecord]:
         out = records
         if meeting_type:
@@ -215,6 +228,8 @@ class MeetingStore:
         if tag:
             t = tag.strip()
             out = [r for r in out if t in r.tags]
+        if language:
+            out = [r for r in out if r.language == language]
         return out
 
     def update(
@@ -241,9 +256,14 @@ class MeetingStore:
             conn.commit()
             return cur.rowcount > 0
 
-    def list_action_items(self, *, open_only: bool = False) -> list[ActionItem]:
+    def list_action_items(
+        self,
+        *,
+        open_only: bool = False,
+        language: AppLang | None = None,
+    ) -> list[ActionItem]:
         items: list[ActionItem] = []
-        for record in self.list_all():
+        for record in self.list_all(language=language):
             for idx, task in enumerate(record.analysis.tasks):
                 if open_only and task.jira_key:
                     continue
@@ -253,6 +273,7 @@ class MeetingStore:
                         meeting_title=record.title,
                         meeting_type=record.meeting_type,
                         project_key=record.project_key,
+                        language=record.language,
                         task_index=idx,
                         title=task.title,
                         title_en=task.title_en,
@@ -273,10 +294,16 @@ class MeetingStore:
         record.analysis.tasks[task_index].jira_key = jira_key
         return self.save(record)
 
-    def list_synthetic(self) -> list[dict[str, str]]:
+    def list_synthetic(self, *, language: AppLang | None = None) -> list[dict[str, str]]:
         files = []
         for path in sorted(SYNTHETIC_DIR.glob("*.txt")):
-            files.append({"id": path.stem, "filename": path.name, "title": path.stem})
+            stem = path.stem
+            is_en = stem.startswith("meeting-en-")
+            if language == "en" and not is_en:
+                continue
+            if language == "fa" and is_en:
+                continue
+            files.append({"id": stem, "filename": path.name, "title": stem})
         return files
 
     def load_synthetic(self, file_id: str) -> str:
@@ -325,6 +352,7 @@ class MeetingStore:
         )
         tags = json.loads(row["tags_json"]) if "tags_json" in row.keys() else []
         project_key = row["project_key"] if "project_key" in row.keys() else ""
+        language = row["language"] if "language" in row.keys() and row["language"] in ("fa", "en") else "fa"
         privacy_report = None
         if "privacy_audit_json" in row.keys() and row["privacy_audit_json"]:
             try:
@@ -343,6 +371,7 @@ class MeetingStore:
             meeting_type=meeting_type,
             tags=tags,
             project_key=project_key or "",
+            language=language,
             privacy_report=privacy_report,
         )
 

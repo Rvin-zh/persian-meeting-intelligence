@@ -10,6 +10,7 @@ from typing import Callable
 from uuid import uuid4
 
 from backend.models.schemas import (
+    AppLang,
     ApprovalRequestRecord,
     EvidenceVerification,
     JiraPreviewIssue,
@@ -96,6 +97,7 @@ def verify_rag_answer(
     retrieved_chunks: list,
     *,
     min_confidence: float = 0.40,
+    lang: AppLang = "fa",
 ) -> EvidenceVerification:
     """Measure grounding support of a generated RAG answer against retrieved evidence."""
     cited_ids = [getattr(c, "chunk_id", "") for c in cited_chunks if getattr(c, "chunk_id", "")]
@@ -117,13 +119,18 @@ def verify_rag_answer(
     ]
 
     if not claims or not combined_evidence:
+        empty_reason = (
+            "Insufficient evidence in retrieved transcript chunks to support this answer."
+            if lang == "en"
+            else "شواهد کافی در بخش‌های بازیابی‌شده برای پشتیبانی از پاسخ یافت نشد."
+        )
         return EvidenceVerification(
             confidence=0.0,
             supported_claims=0,
             total_claims=len(claims),
             unsupported_claim_rate=1.0 if claims else 0.0,
             should_abstain=True,
-            reason="شواهد کافی در بخش‌های بازیابی‌شده برای پشتیبانی از پاسخ یافت نشد.",
+            reason=empty_reason,
             cited_chunk_ids=cited_ids,
         )
 
@@ -144,11 +151,18 @@ def verify_rag_answer(
     unsupported_rate = round((len(claims) - supported) / len(claims), 4)
     should_abstain = confidence < min_confidence or supported == 0
 
-    reason = (
-        "تطابق شواهد با بخش‌های بازیابی‌شده کافی است."
-        if not should_abstain
-        else f"اطمینان شواهد پایین است ({confidence:.2f} < {min_confidence:.2f})؛ نیاز به بررسی انسانی یا شفاف‌سازی."
-    )
+    if lang == "en":
+        reason = (
+            "Evidence aligns sufficiently with retrieved transcript chunks."
+            if not should_abstain
+            else f"Low evidence confidence ({confidence:.2f} < {min_confidence:.2f}); human verification required."
+        )
+    else:
+        reason = (
+            "تطابق شواهد با بخش‌های بازیابی‌شده کافی است."
+            if not should_abstain
+            else f"اطمینان شواهد پایین است ({confidence:.2f} < {min_confidence:.2f})؛ نیاز به بررسی انسانی یا شفاف‌سازی."
+        )
     return EvidenceVerification(
         confidence=confidence,
         supported_claims=supported,
@@ -166,6 +180,7 @@ def audit_jira_tasks(
     assignee_resolver: Callable[[str | None], str | None],
     *,
     confidence_threshold: float = 0.60,
+    lang: AppLang = "fa",
 ) -> list[JiraTaskAudit]:
     """Audit extracted action items for evidence confidence, assignee mapping, and PII exposure."""
     lines = [ln.strip() for ln in (transcript or "").splitlines() if ln.strip()]
@@ -201,11 +216,30 @@ def audit_jira_tasks(
 
         reasons: list[str] = []
         if best_score < confidence_threshold:
-            reasons.append(f"اطمینان شواهد کمتر از آستانه ({best_score:.2f} < {confidence_threshold:.2f})")
+            reasons.append(
+                f"Evidence confidence below threshold ({best_score:.2f} < {confidence_threshold:.2f})"
+                if lang == "en"
+                else f"اطمینان شواهد کمتر از آستانه ({best_score:.2f} < {confidence_threshold:.2f})"
+            )
         if not assignee_mapped:
-            reasons.append("مسئول تسک به حساب Jira نگاشت نشده است" if task.assignee else "مسئول تسک نامشخص است")
+            if lang == "en":
+                reasons.append(
+                    "Task assignee is not mapped to a Jira account"
+                    if task.assignee
+                    else "Task assignee is unspecified"
+                )
+            else:
+                reasons.append(
+                    "مسئول تسک به حساب Jira نگاشت نشده است"
+                    if task.assignee
+                    else "مسئول تسک نامشخص است"
+                )
         if contains_pii:
-            reasons.append(f"احتمال وجود داده حساس در متن تسک ({', '.join(pii_types)})")
+            reasons.append(
+                f"Potential sensitive PII detected in task fields ({', '.join(pii_types)})"
+                if lang == "en"
+                else f"احتمال وجود داده حساس در متن تسک ({', '.join(pii_types)})"
+            )
 
         audits.append(
             JiraTaskAudit(

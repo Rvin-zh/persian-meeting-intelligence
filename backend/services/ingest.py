@@ -1,6 +1,7 @@
 from backend.agents.analysis import analyze_transcript
 from backend.config import CHROMA_DIR, SQLITE_PATH
 from backend.models.schemas import (
+    AppLang,
     MeetingAnalysis,
     MeetingRecord,
     MeetingType,
@@ -25,6 +26,7 @@ async def ingest_meeting(
     meeting_type: MeetingType = "general",
     tags: list[str] | None = None,
     project_key: str = "",
+    language: AppLang = "fa",
     privacy_mode: PrivacyMode = "baseline",
     store: MeetingStore | None = None,
     vector_store: VectorStore | None = None,
@@ -66,6 +68,7 @@ async def ingest_meeting(
         meeting_type=meeting_type,
         tags=tags or [],
         project_key=project_key.strip(),
+        language=language,
         privacy_report=privacy_report,
     )
     meeting_store.save(record)

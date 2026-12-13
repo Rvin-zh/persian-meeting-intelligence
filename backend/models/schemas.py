@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 PrivacyMode = Literal["baseline", "rule_based", "llm_based", "hybrid"]
+AppLang = Literal["fa", "en"]
 
 
 class PiiEntity(BaseModel):
@@ -153,6 +154,7 @@ class MeetingRecord(BaseModel):
     meeting_type: MeetingType = "general"
     tags: list[str] = Field(default_factory=list)
     project_key: str = ""
+    language: AppLang = "fa"
     privacy_report: PrivacyReport | None = None
 
 
@@ -162,6 +164,7 @@ class CreateMeetingRequest(BaseModel):
     meeting_type: MeetingType = "general"
     tags: list[str] = Field(default_factory=list)
     project_key: str = ""
+    language: AppLang = "fa"
     privacy_mode: PrivacyMode = "baseline"
 
 
@@ -183,6 +186,7 @@ class ActionItem(BaseModel):
     meeting_title: str
     meeting_type: MeetingType = "general"
     project_key: str = ""
+    language: AppLang = "fa"
     task_index: int
     title: str
     title_en: str = ""
@@ -201,6 +205,7 @@ class SpeakerStat(BaseModel):
 class AskRequest(BaseModel):
     question: str
     privacy_mode: PrivacyMode = "hybrid"
+    language: AppLang = "fa"
 
 
 class TranscribeResponse(BaseModel):
